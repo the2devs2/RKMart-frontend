@@ -1,0 +1,384 @@
+import React, { useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import { 
+  Search, 
+  ShoppingCart, 
+  MapPin, 
+  User, 
+  Heart, 
+  ChevronDown, 
+  PhoneCall, 
+  Zap, 
+  Clock, 
+  X,
+  Menu,
+  Sparkles
+} from 'lucide-react';
+import { 
+  selectCartTotalCount, 
+  selectCartSubtotal 
+} from '../store/cartSlice';
+import { 
+  selectSelectedCategory, 
+  selectSearchQuery, 
+  selectWishlist, 
+  setSelectedCategory, 
+  setSearchQuery 
+} from '../store/productsSlice';
+import { 
+  selectActiveAddress, 
+  selectCurrentUser, 
+  selectIsAuthenticated 
+} from '../store/userSlice';
+import { 
+  openCart, 
+  openLocationModal, 
+  openLoginModal 
+} from '../store/uiSlice';
+import { STORE_INFO, CATEGORIES } from '../data/mockData';
+
+const Navbar = () => {
+  const dispatch = useDispatch();
+  const cartCount = useSelector(selectCartTotalCount);
+  const cartSubtotal = useSelector(selectCartSubtotal);
+  const activeAddress = useSelector(selectActiveAddress);
+  const isAuthenticated = useSelector(selectIsAuthenticated);
+  const currentUser = useSelector(selectCurrentUser);
+  const wishlist = useSelector(selectWishlist);
+  const selectedCategory = useSelector(selectSelectedCategory);
+  const searchQuery = useSelector(selectSearchQuery);
+
+  const [isSearchFocused, setIsSearchFocused] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const searchSuggestions = [
+    'Fortune Oil',
+    'Aashirvaad Atta',
+    'Amul Butter',
+    'Surf Excel',
+    'Tata Tea Gold',
+    'Pampers Diapers',
+    'California Almonds',
+  ];
+
+  const handleSearchChange = (e) => {
+    dispatch(setSearchQuery(e.target.value));
+  };
+
+  const handleClearSearch = () => {
+    dispatch(setSearchQuery(''));
+  };
+
+  const handleCategoryClick = (catId) => {
+    dispatch(setSelectedCategory(catId));
+    // Smooth scroll to products section
+    const elem = document.getElementById('products-section');
+    if (elem) elem.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  return (
+    <header className="sticky top-0 z-40 bg-white shadow-sm border-b border-gray-100">
+      {/* Top Announcement Bar */}
+      <div className="bg-rkmart-700 text-white text-xs py-1.5 px-4 font-medium transition-colors">
+        <div className="max-w-7xl mx-auto flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <span className="inline-flex items-center gap-1 bg-white/20 px-2 py-0.5 rounded-full text-[11px] font-semibold tracking-wide animate-pulse-subtle">
+              <Zap className="w-3 h-3 text-amber-300 fill-amber-300" />
+              SUPERFAST
+            </span>
+            <span>Delivery in 10-15 minutes to your doorstep</span>
+          </div>
+
+          <div className="hidden md:flex items-center gap-6 text-xs text-white/90">
+            <div className="flex items-center gap-1.5 hover:text-white transition-colors cursor-pointer" onClick={() => dispatch(openLocationModal())}>
+              <Clock className="w-3.5 h-3.5 text-amber-300" />
+              <span>Express Store Open (7 AM - 11 PM)</span>
+            </div>
+            <a href={`tel:${STORE_INFO.phone}`} className="flex items-center gap-1.5 hover:text-white transition-colors">
+              <PhoneCall className="w-3.5 h-3.5" />
+              <span>Support: {STORE_INFO.phone}</span>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      {/* Main Navigation Bar */}
+      <div className="max-w-7xl mx-auto px-4 py-3 sm:py-3.5 flex items-center justify-between gap-4">
+        {/* Mobile menu toggle & Brand Logo */}
+        <div className="flex items-center gap-3">
+          <button 
+            type="button"
+            className="md:hidden p-1.5 text-gray-700 hover:text-rkmart-700 hover:bg-gray-100 rounded-lg"
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            aria-label="Toggle Menu"
+          >
+            <Menu className="w-6 h-6" />
+          </button>
+
+          <a href="#" className="flex items-center gap-2.5 group">
+            <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-rkmart-50 p-1 flex items-center justify-center border border-rkmart-100 shadow-sm group-hover:scale-105 transition-transform duration-200">
+              <img 
+                src={STORE_INFO.logo} 
+                alt="RK Smart Store" 
+                className="w-full h-full object-contain rounded-lg"
+              />
+            </div>
+            <div className="flex flex-col">
+              <div className="flex items-center gap-1">
+                <span className="text-xl sm:text-2xl font-black tracking-tight text-rkmart-700 leading-none">
+                  RK<span className="text-rkaccent">MART</span>
+                </span>
+                <span className="text-[10px] font-bold uppercase tracking-wider bg-rkaccent text-white px-1.5 py-0.5 rounded">
+                  SMART
+                </span>
+              </div>
+              <span className="text-[10px] sm:text-[11px] text-gray-500 font-medium tracking-tight">
+                {STORE_INFO.tagline}
+              </span>
+            </div>
+          </a>
+        </div>
+
+        {/* Delivery Location Trigger */}
+        <button
+          type="button"
+          onClick={() => dispatch(openLocationModal())}
+          className="hidden lg:flex items-center gap-2 py-1.5 px-3 rounded-xl border border-gray-200 hover:border-rkmart-300 hover:bg-rkmart-50/50 transition-all text-left group"
+        >
+          <div className="w-8 h-8 rounded-lg bg-rkmart-100 text-rkmart-700 flex items-center justify-center group-hover:bg-rkmart-700 group-hover:text-white transition-colors">
+            <MapPin className="w-4 h-4" />
+          </div>
+          <div className="flex flex-col">
+            <div className="flex items-center gap-1 text-[11px] font-bold text-rkmart-700 uppercase tracking-wider">
+              <span>Delivery in 10 Mins</span>
+              <ChevronDown className="w-3 h-3 text-gray-400 group-hover:translate-y-0.5 transition-transform" />
+            </div>
+            <span className="text-xs text-gray-700 font-medium truncate max-w-[140px]">
+              {activeAddress.street ? `${activeAddress.type} - ${activeAddress.street.split(',')[0]}` : 'Select Location'}
+            </span>
+          </div>
+        </button>
+
+        {/* Live Search Bar */}
+        <div className="flex-1 max-w-xl relative">
+          <div className={`relative flex items-center rounded-2xl bg-gray-100/90 border transition-all duration-200 ${
+            isSearchFocused ? 'border-rkmart-600 bg-white ring-4 ring-rkmart-100' : 'border-transparent hover:bg-gray-100'
+          }`}>
+            <Search className="w-5 h-5 text-gray-400 ml-3.5 flex-shrink-0" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={handleSearchChange}
+              onFocus={() => setIsSearchFocused(true)}
+              onBlur={() => setTimeout(() => setIsSearchFocused(false), 200)}
+              placeholder="Search atta, dal, oil, butter, shampoo, snacks..."
+              className="w-full py-2.5 px-3 bg-transparent text-sm text-gray-900 placeholder-gray-400 focus:outline-none"
+            />
+            {searchQuery && (
+              <button 
+                type="button"
+                onClick={handleClearSearch}
+                className="p-1.5 mr-2 text-gray-400 hover:text-gray-600 rounded-full hover:bg-gray-200"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+
+          {/* Quick Search Suggestions Popover */}
+          {isSearchFocused && !searchQuery && (
+            <div className="absolute top-full left-0 right-0 mt-2 bg-white rounded-2xl shadow-xl border border-gray-100 p-3 z-50 animate-fade-in">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-gray-500 mb-2">
+                <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+                <span>Trending Searches in RK Mart</span>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {searchSuggestions.map((item) => (
+                  <button
+                    key={item}
+                    type="button"
+                    onMouseDown={() => {
+                      dispatch(setSearchQuery(item));
+                      const elem = document.getElementById('products-section');
+                      if (elem) elem.scrollIntoView({ behavior: 'smooth' });
+                    }}
+                    className="text-xs bg-gray-50 hover:bg-rkmart-50 hover:text-rkmart-700 text-gray-700 font-medium py-1.5 px-3 rounded-full border border-gray-100 transition-colors"
+                  >
+                    {item}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Right Action Icons: Wishlist, Profile, Cart */}
+        <div className="flex items-center gap-2 sm:gap-3">
+          {/* Wishlist */}
+          <button
+            type="button"
+            onClick={() => {
+              const elem = document.getElementById('products-section');
+              if (elem) elem.scrollIntoView({ behavior: 'smooth' });
+            }}
+            className="hidden sm:flex relative p-2 text-gray-600 hover:text-rkmart-700 hover:bg-rkmart-50 rounded-xl transition-all"
+            title="Wishlist"
+          >
+            <Heart className="w-6 h-6" />
+            {wishlist.length > 0 && (
+              <span className="absolute top-1 right-1 w-4 h-4 bg-rkmart-700 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
+                {wishlist.length}
+              </span>
+            )}
+          </button>
+
+          {/* User Account / Login */}
+          <button
+            type="button"
+            onClick={() => dispatch(openLoginModal())}
+            className="flex items-center gap-2 py-2 px-2.5 sm:px-3 text-gray-700 hover:text-rkmart-700 hover:bg-rkmart-50 rounded-xl transition-all font-medium text-xs sm:text-sm"
+          >
+            <div className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-600">
+              <User className="w-4 h-4" />
+            </div>
+            <div className="hidden sm:flex flex-col text-left">
+              <span className="text-[11px] text-gray-500 font-normal leading-tight">
+                {isAuthenticated ? 'Welcome' : 'Account'}
+              </span>
+              <span className="font-semibold text-gray-800 leading-tight">
+                {isAuthenticated ? currentUser.name : 'Sign In'}
+              </span>
+            </div>
+          </button>
+
+          {/* Cart Button */}
+          <button
+            type="button"
+            onClick={() => dispatch(openCart())}
+            className="flex items-center gap-2.5 bg-rkmart-700 hover:bg-rkmart-800 text-white py-2 px-3 sm:px-4 rounded-xl shadow-md hover:shadow-float transition-all active:scale-95 group"
+          >
+            <div className="relative">
+              <ShoppingCart className="w-5 h-5 group-hover:animate-bounce" />
+              {cartCount > 0 && (
+                <span className="absolute -top-2 -right-2 bg-rkaccent text-white text-[10px] font-black rounded-full w-4 h-4 flex items-center justify-center shadow-sm">
+                  {cartCount}
+                </span>
+              )}
+            </div>
+            <div className="flex flex-col text-left">
+              <span className="text-[10px] font-medium text-white/80 leading-tight">
+                {cartCount === 0 ? 'My Cart' : `${cartCount} items`}
+              </span>
+              <span className="text-xs sm:text-sm font-extrabold text-white leading-tight">
+                ₹{cartSubtotal}
+              </span>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      {/* Secondary Category Navigation Strip */}
+      <nav className="border-t border-gray-100 bg-gray-50/70 overflow-x-auto no-scrollbar">
+        <div className="max-w-7xl mx-auto px-4 flex items-center gap-1 sm:gap-2 py-2">
+          <button
+            type="button"
+            onClick={() => handleCategoryClick('all')}
+            className={`px-3 py-1.5 text-xs font-semibold rounded-lg whitespace-nowrap transition-all ${
+              selectedCategory === 'all'
+                ? 'bg-rkmart-700 text-white shadow-sm'
+                : 'text-gray-700 hover:bg-white hover:text-rkmart-700'
+            }`}
+          >
+            All Products
+          </button>
+
+          {CATEGORIES.slice(0, 8).map((cat) => {
+            const isActive = selectedCategory === cat.slug;
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => handleCategoryClick(cat.slug)}
+                className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg whitespace-nowrap transition-all ${
+                  isActive
+                    ? 'bg-rkmart-700 text-white shadow-sm'
+                    : 'text-gray-700 hover:bg-white hover:text-rkmart-700'
+                }`}
+              >
+                <img src={cat.icon} alt="" className="w-4 h-4 object-contain rounded-full" />
+                <span>{cat.name}</span>
+              </button>
+            );
+          })}
+
+          <div className="relative group ml-auto">
+            <button
+              type="button"
+              className="flex items-center gap-1 text-xs font-semibold text-gray-700 hover:text-rkmart-700 py-1.5 px-2.5 rounded-lg hover:bg-white whitespace-nowrap"
+            >
+              <span>More Categories</span>
+              <ChevronDown className="w-3.5 h-3.5" />
+            </button>
+            <div className="absolute right-0 top-full mt-1 w-56 bg-white rounded-xl shadow-xl border border-gray-100 py-2 hidden group-hover:block z-50 animate-slide-down">
+              {CATEGORIES.slice(8).map((cat) => (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => handleCategoryClick(cat.slug)}
+                  className="w-full flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-gray-700 hover:bg-rkmart-50 hover:text-rkmart-700 text-left"
+                >
+                  <img src={cat.icon} alt="" className="w-4 h-4 object-contain" />
+                  <span>{cat.name}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </nav>
+
+      {/* Mobile Slide-down Menu Drawer */}
+      {mobileMenuOpen && (
+        <div className="md:hidden bg-white border-b border-gray-200 px-4 py-3 animate-slide-down">
+          <div className="flex items-center justify-between pb-2 mb-2 border-b border-gray-100">
+            <button 
+              type="button" 
+              onClick={() => {
+                dispatch(openLocationModal());
+                setMobileMenuOpen(false);
+              }}
+              className="flex items-center gap-2 text-xs font-medium text-gray-800"
+            >
+              <MapPin className="w-4 h-4 text-rkmart-700" />
+              <span>{activeAddress.street ? activeAddress.street : 'Select Delivery Location'}</span>
+            </button>
+            <button 
+              type="button" 
+              onClick={() => setMobileMenuOpen(false)}
+              className="p-1 text-gray-400 hover:text-gray-600"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+          <div className="grid grid-cols-2 gap-2 py-2">
+            {CATEGORIES.map((cat) => (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => {
+                  handleCategoryClick(cat.slug);
+                  setMobileMenuOpen(false);
+                }}
+                className="flex items-center gap-2 p-2 rounded-lg bg-gray-50 hover:bg-rkmart-50 text-left text-xs font-medium text-gray-700 hover:text-rkmart-700"
+              >
+                <img src={cat.icon} alt="" className="w-5 h-5 object-contain" />
+                <span className="truncate">{cat.name}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </header>
+  );
+};
+
+export default Navbar;

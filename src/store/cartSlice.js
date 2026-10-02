@@ -1,0 +1,119 @@
+import { createSlice } from '@reduxjs/toolkit';
+
+// Retrieve cart from localStorage if present
+const getSavedCart = () => {
+  try {
+    const saved = localStorage.getItem('rkmart_cart');
+    return saved ? JSON.parse(saved) : [];
+  } catch {
+    return [];
+  }
+};
+
+const initialState = {
+  items: getSavedCart(),
+  coupon: null, // { code: 'RKMART50', discount: 50 }
+  deliveryFee: 25,
+  handlingFee: 4,
+  freeDeliveryThreshold: 299,
+};
+
+const cartSlice = createSlice({
+  name: 'cart',
+  initialState,
+  reducers: {
+    addToCart: (state, action) => {
+      const product = action.payload;
+      const existing = state.items.find(item => item.id === product.id && item.selectedOption === product.selectedOption);
+      if (existing) {
+        existing.quantity += 1;
+      } else {
+        state.items.push({
+          ...product,
+          quantity: 1,
+          selectedOption: product.selectedOption || product.weight || 'Standard',
+        });
+      }
+      try {
+        localStorage.setItem('rkmart_cart', JSON.stringify(state.items));
+      } catch (e) {
+        console.error(e);
+      }
+    },
+    decreaseQuantity: (state, action) => {
+      const { id, selectedOption } = action.payload;
+      const existing = state.items.find(item => item.id === id && (!selectedOption || item.selectedOption === selectedOption));
+      if (existing) {
+        if (existing.quantity > 1) {
+          existing.quantity -= 1;
+        } else {
+          state.items = state.items.filter(item => !(item.id === id && (!selectedOption || item.selectedOption === selectedOption)));
+        }
+      }
+      try {
+        localStorage.setItem('rkmart_cart', JSON.stringify(state.items));
+      } catch (e) {
+        console.error(e);
+      }
+    },
+    removeFromCart: (state, action) => {
+      const { id, selectedOption } = action.payload;
+      state.items = state.items.filter(item => !(item.id === id && (!selectedOption || item.selectedOption === selectedOption)));
+      try {
+        localStorage.setItem('rkmart_cart', JSON.stringify(state.items));
+      } catch (e) {
+        console.error(e);
+      }
+    },
+    clearCart: (state) => {
+      state.items = [];
+      state.coupon = null;
+      try {
+        localStorage.removeItem('rkmart_cart');
+      } catch (e) {
+        console.error(e);
+      }
+    },
+    applyCoupon: (state, action) => {
+      const code = action.payload.trim().toUpperCase();
+      if (code === 'RKMART50') {
+        state.coupon = { code: 'RKMART50', discount: 50, message: '₹50 flat discount applied!' };
+      } else if (code === 'WELCOME20') {
+        state.coupon = { code: 'WELCOME20', discount: 35, message: '₹35 welcome discount applied!' };
+      } else {
+        throw new Error('Invalid coupon code');
+      }
+    },
+    removeCoupon: (state) => {
+      state.coupon = null;
+    },
+  },
+});
+
+export const { addToCart, decreaseQuantity, removeFromCart, clearCart, applyCoupon, removeCoupon } = cartSlice.actions;
+
+// Selectors
+export const selectCartItems = (state) => state.cart.items;
+export const selectCartTotalCount = (state) => state.cart.items.reduce((sum, item) => sum + item.quantity, 0);
+export const selectCartSubtotal = (state) => state.cart.items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+export const selectCartMrpTotal = (state) => state.cart.items.reduce((sum, item) => sum + ((item.mrp || item.price) * item.quantity), 0);
+export const selectCartCoupon = (state) => state.cart.coupon;
+export const selectDeliveryFee = (state) => {
+  const subtotal = selectCartSubtotal(state);
+  return subtotal >= state.cart.freeDeliveryThreshold || subtotal === 0 ? 0 : state.cart.deliveryFee;
+};
+export const selectGrandTotal = (state) => {
+  const subtotal = selectCartSubtotal(state);
+  if (subtotal === 0) return 0;
+  const deliveryFee = selectDeliveryFee(state);
+  const discount = state.cart.coupon ? state.cart.coupon.discount : 0;
+  return Math.max(0, subtotal + deliveryFee + state.cart.handlingFee - discount);
+};
+export const selectTotalSavings = (state) => {
+  const mrpTotal = selectCartMrpTotal(state);
+  const subtotal = selectCartSubtotal(state);
+  const discount = state.cart.coupon ? state.cart.coupon.discount : 0;
+  return Math.max(0, (mrpTotal - subtotal) + discount);
+};
+
+export default cartSlice.reducer;
