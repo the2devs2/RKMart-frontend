@@ -3,6 +3,7 @@ import cartReducer from './cartSlice';
 import productsReducer from './productsSlice';
 import userReducer from './userSlice';
 import uiReducer from './uiSlice';
+import { authApi } from './api/authApi';
 
 export const store = configureStore({
   reducer: {
@@ -10,12 +11,12 @@ export const store = configureStore({
     products: productsReducer,
     user: userReducer,
     ui: uiReducer,
+    [authApi.reducerPath]: authApi.reducer,
   },
-  // Redux Toolkit comes with Redux Thunk and serializable checks pre-configured
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware({
       serializableCheck: false,
-    }),
+    }).concat(authApi.middleware),
 });
 
 export default store;

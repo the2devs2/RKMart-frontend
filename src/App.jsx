@@ -1,4 +1,5 @@
 import React from 'react';
+import { useSelector } from 'react-redux';
 import Navbar from './components/Navbar';
 import HeroBanner from './components/HeroBanner';
 import QuickFeatures from './components/QuickFeatures';
@@ -14,8 +15,15 @@ import LoginModal from './components/LoginModal';
 import Toast from './components/Toast';
 import MobileBottomNav from './components/MobileBottomNav';
 import { PRODUCTS } from './data/mockData';
+import { selectAuthToken } from './store/userSlice';
+import { useGetProfileQuery } from './store/api/authApi';
 
 function App() {
+  const token = useSelector(selectAuthToken);
+
+  // Automatically fetch profile using RTK Query when authenticated token exists
+  useGetProfileQuery(undefined, { skip: !token });
+
   const festiveProducts = PRODUCTS.filter((p) => p.isFestiveSpecial);
   const laundryProducts = PRODUCTS.filter((p) => p.isLaundryCare);
   const babyProducts = PRODUCTS.filter((p) => p.isBabySpecial);
