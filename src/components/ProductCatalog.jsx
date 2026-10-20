@@ -1,6 +1,6 @@
 import React from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { SlidersHorizontal, SearchX, Check } from 'lucide-react';
+import { SlidersHorizontal, SearchX, Loader2, Sparkles } from 'lucide-react';
 import { 
   selectFilteredProducts, 
   selectSelectedCategory, 
@@ -12,13 +12,35 @@ import {
 } from '../store/productsSlice';
 import { CATEGORIES } from '../data/mockData';
 import ProductCard from './ProductCard';
+import { useSearchProductsQuery } from '../store/api/productApi';
 
 const ProductCatalog = () => {
   const dispatch = useDispatch();
-  const products = useSelector(selectFilteredProducts);
+  const localFilteredProducts = useSelector(selectFilteredProducts);
   const selectedCategory = useSelector(selectSelectedCategory);
   const searchQuery = useSelector(selectSearchQuery);
   const sortBy = useSelector(selectSortBy);
+
+  // Search API integration via RTK Query
+  const { 
+    data: apiSearchResults = [], 
+    isFetching: isSearching, 
+    isSuccess: isApiSuccess 
+  } = useSearchProductsQuery(
+    { 
+      q: searchQuery, 
+      categoryId: selectedCategory !== 'all' ? selectedCategory : undefined, 
+      sort: sortBy 
+    },
+    { skip: !searchQuery }
+  );
+
+  // When searching, prefer API search results if returned; otherwise gracefully fallback to local products
+  const products = searchQuery
+    ? (isApiSuccess && apiSearchResults.length > 0 ? apiSearchResults : localFilteredProducts)
+    : localFilteredProducts;
+
+  const isLiveApiResults = searchQuery && isApiSuccess && apiSearchResults.length > 0;
 
   const activeCategoryObj = CATEGORIES.find(c => c.slug === selectedCategory);
   const categoryTitle = selectedCategory === 'all' ? 'All Groceries & Essentials' : activeCategoryObj?.name || selectedCategory;
@@ -28,11 +50,26 @@ const ProductCatalog = () => {
       {/* Catalog Top Controls */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 pb-4 border-b border-gray-100">
         <div>
-          <h2 className="text-xl sm:text-2xl font-black text-gray-900 tracking-tight flex items-center gap-2">
+          <h2 className="text-xl sm:text-2xl font-black text-gray-900 tracking-tight flex items-center gap-2 flex-wrap">
             <span>{categoryTitle}</span>
-            <span className="text-xs font-bold text-rkmart-700 bg-rkmart-50 px-2.5 py-1 rounded-full border border-rkmart-100">
-              {products.length} Products
+            <span className="text-xs font-bold text-rkmart-700 bg-rkmart-50 px-2.5 py-1 rounded-full border border-rkmart-100 flex items-center gap-1">
+              {isSearching ? (
+                <>
+                  <Loader2 className="w-3 h-3 animate-spin text-rkmart-600" />
+                  <span>Searching...</span>
+                </>
+              ) : (
+                <>
+                  {isLiveApiResults && <Sparkles className="w-3 h-3 text-amber-500" />}
+                  <span>{products.length} Products</span>
+                </>
+              )}
             </span>
+            {isLiveApiResults && (
+              <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+                Live Store Results
+              </span>
+            )}
           </h2>
           {searchQuery && (
             <p className="text-xs sm:text-sm text-gray-500 mt-1">
@@ -101,7 +138,20 @@ const ProductCatalog = () => {
       </div>
 
       {/* Products Grid */}
-      {products.length > 0 ? (
+      {isSearching ? (
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 gap-3 sm:gap-6 animate-pulse">
+          {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
+            <div key={i} className="bg-white rounded-2xl border border-gray-100 p-4 h-72 flex flex-col justify-between">
+              <div className="w-full h-36 bg-gray-100 rounded-xl mb-3" />
+              <div className="space-y-2">
+                <div className="h-4 bg-gray-100 rounded w-3/4" />
+                <div className="h-3 bg-gray-100 rounded w-1/2" />
+              </div>
+              <div className="h-8 bg-gray-100 rounded-xl mt-3" />
+            </div>
+          ))}
+        </div>
+      ) : products.length > 0 ? (
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 gap-3 sm:gap-6">
           {products.map((product) => (
             <ProductCard key={product.id} product={product} />

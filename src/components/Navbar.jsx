@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { 
   Search, 
@@ -12,7 +12,9 @@ import {
   Clock, 
   X,
   Menu,
-  Sparkles
+  Sparkles,
+  Loader2,
+  ArrowRight
 } from 'lucide-react';
 import { 
   selectCartTotalCount, 
@@ -33,9 +35,11 @@ import {
 import { 
   openCart, 
   openLocationModal, 
-  openLoginModal 
+  openLoginModal,
+  openQuickView
 } from '../store/uiSlice';
 import { STORE_INFO, CATEGORIES } from '../data/mockData';
+import { useSearchProductsQuery } from '../store/api/productApi';
 
 const Navbar = () => {
   const dispatch = useDispatch();
@@ -50,6 +54,21 @@ const Navbar = () => {
 
   const [isSearchFocused, setIsSearchFocused] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [debouncedQuery, setDebouncedQuery] = useState('');
+
+  // Debounce search query for live API suggestions dropdown
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedQuery(searchQuery.trim());
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  // Query live search results from backend API
+  const { data: liveResults = [], isFetching: isSearching } = useSearchProductsQuery(
+    { q: debouncedQuery, limit: 6 },
+    { skip: debouncedQuery.length < 2 }
+  );
 
   const searchSuggestions = [
     'Fortune Oil',
@@ -71,9 +90,20 @@ const Navbar = () => {
 
   const handleCategoryClick = (catId) => {
     dispatch(setSelectedCategory(catId));
-    // Smooth scroll to products section
     const elem = document.getElementById('products-section');
     if (elem) elem.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  const handleSubmitSearch = (e) => {
+    if (e) e.preventDefault();
+    setIsSearchFocused(false);
+    const elem = document.getElementById('products-section');
+    if (elem) elem.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  const handleSelectProduct = (product) => {
+    setIsSearchFocused(false);
+    dispatch(openQuickView(product));
   };
 
   return (
@@ -161,31 +191,37 @@ const Navbar = () => {
 
         {/* Live Search Bar */}
         <div className="flex-1 max-w-xl relative">
-          <div className={`relative flex items-center rounded-2xl bg-gray-100/90 border transition-all duration-200 ${
-            isSearchFocused ? 'border-rkmart-600 bg-white ring-4 ring-rkmart-100' : 'border-transparent hover:bg-gray-100'
-          }`}>
-            <Search className="w-5 h-5 text-gray-400 ml-3.5 flex-shrink-0" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={handleSearchChange}
-              onFocus={() => setIsSearchFocused(true)}
-              onBlur={() => setTimeout(() => setIsSearchFocused(false), 200)}
-              placeholder="Search atta, dal, oil, butter, shampoo, snacks..."
-              className="w-full py-2.5 px-3 bg-transparent text-sm text-gray-900 placeholder-gray-400 focus:outline-none"
-            />
-            {searchQuery && (
-              <button 
-                type="button"
-                onClick={handleClearSearch}
-                className="p-1.5 mr-2 text-gray-400 hover:text-gray-600 rounded-full hover:bg-gray-200"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            )}
-          </div>
+          <form onSubmit={handleSubmitSearch} className="relative">
+            <div className={`relative flex items-center rounded-2xl bg-gray-100/90 border transition-all duration-200 ${
+              isSearchFocused ? 'border-rkmart-600 bg-white ring-4 ring-rkmart-100' : 'border-transparent hover:bg-gray-100'
+            }`}>
+              {isSearching ? (
+                <Loader2 className="w-5 h-5 text-rkmart-600 ml-3.5 flex-shrink-0 animate-spin" />
+              ) : (
+                <Search className="w-5 h-5 text-gray-400 ml-3.5 flex-shrink-0" />
+              )}
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={handleSearchChange}
+                onFocus={() => setIsSearchFocused(true)}
+                onBlur={() => setTimeout(() => setIsSearchFocused(false), 250)}
+                placeholder="Search atta, dal, oil, butter, shampoo, snacks..."
+                className="w-full py-2.5 px-3 bg-transparent text-sm text-gray-900 placeholder-gray-400 focus:outline-none"
+              />
+              {searchQuery && (
+                <button 
+                  type="button"
+                  onClick={handleClearSearch}
+                  className="p-1.5 mr-2 text-gray-400 hover:text-gray-600 rounded-full hover:bg-gray-200"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+          </form>
 
-          {/* Quick Search Suggestions Popover */}
+          {/* Quick Search Suggestions Popover (when search input is empty) */}
           {isSearchFocused && !searchQuery && (
             <div className="absolute top-full left-0 right-0 mt-2 bg-white rounded-2xl shadow-xl border border-gray-100 p-3 z-50 animate-fade-in">
               <div className="flex items-center gap-1.5 text-xs font-semibold text-gray-500 mb-2">
@@ -208,6 +244,95 @@ const Navbar = () => {
                   </button>
                 ))}
               </div>
+            </div>
+          )}
+
+          {/* Live Search Results Dropdown (when query has 2+ characters) */}
+          {isSearchFocused && debouncedQuery.length >= 2 && (
+            <div className="absolute top-full left-0 right-0 mt-2 bg-white rounded-2xl shadow-2xl border border-gray-100 overflow-hidden z-50 animate-fade-in">
+              <div className="p-3 bg-gray-50/80 border-b border-gray-100 flex items-center justify-between">
+                <span className="text-xs font-bold text-gray-600 flex items-center gap-1.5">
+                  <Search className="w-3.5 h-3.5 text-rkmart-600" />
+                  <span>Search results for "{debouncedQuery}"</span>
+                </span>
+                {liveResults.length > 0 && (
+                  <span className="text-[11px] font-bold text-rkmart-700 bg-rkmart-100 px-2 py-0.5 rounded-full">
+                    {liveResults.length} found
+                  </span>
+                )}
+              </div>
+
+              {isSearching ? (
+                <div className="py-8 flex flex-col items-center justify-center gap-2 text-gray-400">
+                  <Loader2 className="w-6 h-6 animate-spin text-rkmart-600" />
+                  <span className="text-xs font-medium">Searching RK Mart catalog...</span>
+                </div>
+              ) : liveResults.length > 0 ? (
+                <div className="divide-y divide-gray-50 max-h-80 overflow-y-auto">
+                  {liveResults.map((product) => (
+                    <div
+                      key={product.id}
+                      onMouseDown={() => handleSelectProduct(product)}
+                      className="p-2.5 sm:p-3 hover:bg-rkmart-50/60 cursor-pointer flex items-center gap-3 transition-colors group"
+                    >
+                      <div className="w-11 h-11 rounded-lg bg-gray-50 p-1 border border-gray-100 flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
+                        <img
+                          src={product.image || 'https://via.placeholder.com/80?text=Product'}
+                          alt={product.name}
+                          className="w-full h-full object-contain"
+                        />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <h4 className="text-xs sm:text-sm font-bold text-gray-800 truncate group-hover:text-rkmart-700 transition-colors">
+                          {product.name}
+                        </h4>
+                        <div className="flex items-center gap-2 mt-0.5">
+                          <span className="text-[10px] text-gray-500 font-medium bg-gray-100 px-1.5 py-0.5 rounded">
+                            {product.category || product.category_name || 'Groceries'}
+                          </span>
+                          {product.weight && (
+                            <span className="text-[10px] text-gray-400 font-medium">
+                              {product.weight}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      <div className="text-right flex-shrink-0">
+                        <span className="text-xs sm:text-sm font-black text-gray-900 block">
+                          ₹{product.price || product.min_price || 0}
+                        </span>
+                        <span className="text-[10px] text-rkmart-700 font-bold group-hover:underline">
+                          View Details
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+
+                  <div className="p-2.5 bg-gray-50/50 text-center border-t border-gray-100">
+                    <button
+                      type="button"
+                      onMouseDown={handleSubmitSearch}
+                      className="inline-flex items-center gap-1.5 text-xs font-bold text-rkmart-700 hover:text-rkmart-800 transition-colors"
+                    >
+                      <span>View all results in catalog</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="py-6 px-4 text-center">
+                  <p className="text-xs text-gray-500">
+                    No instant matches for "{debouncedQuery}".
+                  </p>
+                  <button
+                    type="button"
+                    onMouseDown={handleSubmitSearch}
+                    className="mt-2 text-xs font-bold text-rkmart-700 underline"
+                  >
+                    Search catalog anyway
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </div>
