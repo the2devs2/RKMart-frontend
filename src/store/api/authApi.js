@@ -1,6 +1,6 @@
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api';
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api';
 
 export const authApi = createApi({
   reducerPath: 'authApi',
@@ -42,6 +42,10 @@ export const authApi = createApi({
       }),
       invalidatesTags: ['User', 'Profile'],
     }),
+    addAddress: builder.mutation({
+      query: (body) => ({ url: '/user/address', method: 'POST', body }),
+      invalidatesTags: ['Profile'],
+    }),
     getProfile: builder.query({
       query: () => '/user/profile',
       providesTags: ['Profile'],
@@ -53,6 +57,7 @@ export const {
   useLoginMutation,
   useRegisterMutation,
   useGetProfileQuery,
+  useAddAddressMutation,
   useLazyGetProfileQuery,
 } = authApi;
 

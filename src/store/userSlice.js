@@ -33,47 +33,9 @@ const initialState = {
     email: '',
     role: 'user',
   },
-  activeAddress: {
-    type: 'Home',
-    tag: 'Primary',
-    street: 'Plot No. 42, Block C, Malviya Nagar',
-    city: 'Jaipur',
-    state: 'Rajasthan',
-    pincode: '302017',
-    landmark: 'Near Central Park',
-  },
-  savedAddresses: [
-    {
-      id: 1,
-      type: 'Home',
-      tag: 'Primary',
-      street: 'Plot No. 42, Block C, Malviya Nagar',
-      city: 'Jaipur',
-      state: 'Rajasthan',
-      pincode: '302017',
-      landmark: 'Near Central Park',
-    },
-    {
-      id: 2,
-      type: 'Office',
-      tag: 'Work',
-      street: 'Tower 4, World Trade Park, JLN Marg',
-      city: 'Jaipur',
-      state: 'Rajasthan',
-      pincode: '302018',
-      landmark: 'Opposite Gaurav Tower',
-    },
-  ],
-  orders: [
-    {
-      id: 'RK-89241',
-      date: '28 Sep 2026',
-      status: 'Delivered',
-      itemsCount: 4,
-      totalAmount: 645,
-      deliveryTime: '12 mins',
-    },
-  ],
+  // No pre-filled address: the shopper must choose where the order is delivered.
+  activeAddress: { type: 'Home', tag: '', street: '', city: '', state: '', pincode: '', landmark: '' },
+  savedAddresses: [],
 };
 
 const userSlice = createSlice({
@@ -108,6 +70,8 @@ const userSlice = createSlice({
       state.token = null;
       state.isAuthenticated = false;
       state.currentUser = { name: 'Guest Shopper', phone: '', email: '', role: 'user' };
+      state.activeAddress = { ...initialState.activeAddress };
+      state.savedAddresses = [];
       try {
         localStorage.removeItem(TOKEN_KEY);
         localStorage.removeItem(USER_KEY);
@@ -206,7 +170,8 @@ const userSlice = createSlice({
               landmark: '',
             }));
             const defaultAddr = payload.addresses.find((a) => a.is_default) || payload.addresses[0];
-            state.activeAddress = {
+            // Never override an address the shopper already picked this session.
+            if (!state.activeAddress.street) state.activeAddress = {
               type: defaultAddr.is_default ? 'Home' : 'Other',
               tag: defaultAddr.is_default ? 'Primary' : 'Saved',
               street: defaultAddr.street,
@@ -251,6 +216,5 @@ export const selectIsAuthenticated = (state) => state.user.isAuthenticated;
 export const selectAuthToken = (state) => state.user.token;
 export const selectActiveAddress = (state) => state.user.activeAddress;
 export const selectSavedAddresses = (state) => state.user.savedAddresses;
-export const selectUserOrders = (state) => state.user.orders;
 
 export default userSlice.reducer;

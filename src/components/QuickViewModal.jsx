@@ -27,6 +27,7 @@ import {
   toggleWishlist, 
   selectWishlist 
 } from '../store/productsSlice';
+import { cartLineFor, DELIVERY_MINUTES, PLACEHOLDER_IMAGE } from '../utils/catalog';
 
 const QuickViewModal = () => {
   const dispatch = useDispatch();
@@ -50,12 +51,16 @@ const QuickViewModal = () => {
     (item) => item.id === product.id && item.selectedOption === selectedOption
   );
   const quantityInCart = cartItem ? cartItem.quantity : 0;
+  const line = cartLineFor(product, selectedOption) || { ...product, stock: 0 };
+  const { price, mrp, stock } = line;
+  const outOfStock = stock < 1;
 
   const handleAddToCart = () => {
-    dispatch(addToCart({
-      ...product,
-      selectedOption,
-    }));
+    if (outOfStock || quantityInCart >= stock) {
+      dispatch(showToast({ message: stock < 1 ? 'Sorry, this item is out of stock' : `Only ${stock} available`, type: 'error' }));
+      return;
+    }
+    dispatch(addToCart(line));
     dispatch(showToast({
       message: `Added ${product.name} to cart`,
       type: 'success',
@@ -106,13 +111,14 @@ const QuickViewModal = () => {
             )}
             <span className="bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold px-2 py-0.5 rounded-md flex items-center gap-1">
               <Zap className="w-3 h-3 fill-emerald-500 text-emerald-500" />
-              10-15 MINS
+              {DELIVERY_MINUTES} MINS
             </span>
           </div>
 
           <img
             src={product.image}
             alt={product.name}
+            onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = PLACEHOLDER_IMAGE; }}
             className="w-48 h-48 md:w-60 md:h-60 object-contain drop-shadow-md my-4 transform hover:scale-105 transition-transform"
           />
 
@@ -123,7 +129,7 @@ const QuickViewModal = () => {
             </span>
             <span className="flex items-center gap-1">
               <Clock className="w-4 h-4 text-blue-600" />
-              Fast Delivery
+              Delivery in {DELIVERY_MINUTES} mins
             </span>
           </div>
         </div>
@@ -198,21 +204,25 @@ const QuickViewModal = () => {
           <div className="pt-4 border-t border-gray-100">
             <div className="flex items-baseline gap-2 mb-3">
               <span className="text-2xl font-black text-gray-900">
-                ₹{product.price}
+                ₹{price}
               </span>
-              {product.mrp && product.mrp > product.price && (
+              {mrp && mrp > price && (
                 <span className="text-sm text-gray-400 line-through">
-                  ₹{product.mrp}
+                  ₹{mrp}
                 </span>
               )}
-              {product.mrp && product.mrp > product.price && (
+              {mrp && mrp > price && (
                 <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">
-                  Save ₹{product.mrp - product.price}
+                  Save ₹{mrp - price}
                 </span>
               )}
             </div>
 
-            {quantityInCart === 0 ? (
+            {outOfStock ? (
+              <div className="w-full text-center bg-rose-50 text-rose-600 border border-rose-100 font-black py-3 rounded-2xl">
+                Out of stock
+              </div>
+            ) : quantityInCart === 0 ? (
               <button
                 type="button"
                 onClick={handleAddToCart}

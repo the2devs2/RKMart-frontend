@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { 
   Search, 
@@ -14,7 +15,9 @@ import {
   Menu,
   Sparkles,
   Loader2,
-  ArrowRight
+  ArrowRight,
+  Package,
+  LayoutDashboard
 } from 'lucide-react';
 import { 
   selectCartTotalCount, 
@@ -24,6 +27,8 @@ import {
   selectSelectedCategory, 
   selectSearchQuery, 
   selectWishlist, 
+  selectCategories,
+  selectAllProducts,
   setSelectedCategory, 
   setSearchQuery 
 } from '../store/productsSlice';
@@ -38,11 +43,15 @@ import {
   openLoginModal,
   openQuickView
 } from '../store/uiSlice';
-import { STORE_INFO, CATEGORIES } from '../data/mockData';
+import { STORE_INFO } from '../data/mockData';
+import { mapProduct, DELIVERY_MINUTES } from '../utils/catalog';
 import { useSearchProductsQuery } from '../store/api/productApi';
 
 const Navbar = () => {
   const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const CATEGORIES = useSelector(selectCategories);
+  const allProducts = useSelector(selectAllProducts);
   const cartCount = useSelector(selectCartTotalCount);
   const cartSubtotal = useSelector(selectCartSubtotal);
   const activeAddress = useSelector(selectActiveAddress);
@@ -65,20 +74,14 @@ const Navbar = () => {
   }, [searchQuery]);
 
   // Query live search results from backend API
-  const { data: liveResults = [], isFetching: isSearching } = useSearchProductsQuery(
+  const { data: rawLiveResults = [], isFetching: isSearching } = useSearchProductsQuery(
     { q: debouncedQuery, limit: 6 },
     { skip: debouncedQuery.length < 2 }
   );
+  const liveResults = useMemo(() => rawLiveResults.map(mapProduct), [rawLiveResults]);
 
-  const searchSuggestions = [
-    'Fortune Oil',
-    'Aashirvaad Atta',
-    'Amul Butter',
-    'Surf Excel',
-    'Tata Tea Gold',
-    'Pampers Diapers',
-    'California Almonds',
-  ];
+  // Suggestions come from the real catalog (featured items first), never hard-coded names.
+  const searchSuggestions = [...allProducts].sort((a, b) => Number(b.isFeatured) - Number(a.isFeatured)).slice(0, 7).map((p) => p.name);
 
   const handleSearchChange = (e) => {
     dispatch(setSearchQuery(e.target.value));
@@ -90,6 +93,11 @@ const Navbar = () => {
 
   const handleCategoryClick = (catId) => {
     dispatch(setSelectedCategory(catId));
+    if (window.location.pathname !== '/') {
+      navigate('/');
+      setTimeout(() => document.getElementById('products-section')?.scrollIntoView({ behavior: 'smooth' }), 150);
+      return;
+    }
     const elem = document.getElementById('products-section');
     if (elem) elem.scrollIntoView({ behavior: 'smooth' });
   };
@@ -107,16 +115,16 @@ const Navbar = () => {
   };
 
   return (
-    <header className="sticky top-0 z-40 bg-white shadow-sm border-b border-gray-100">
+    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md shadow-sm border-b border-gray-100">
       {/* Top Announcement Bar */}
-      <div className="bg-rkmart-700 text-white text-xs py-1.5 px-4 font-medium transition-colors">
+      <div className="bg-gradient-to-r from-rkmart-800 via-rkmart-700 to-rkmart-800 text-white text-[11px] sm:text-xs py-1.5 px-3 sm:px-4 font-medium">
         <div className="max-w-7xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-2">
             <span className="inline-flex items-center gap-1 bg-white/20 px-2 py-0.5 rounded-full text-[11px] font-semibold tracking-wide animate-pulse-subtle">
               <Zap className="w-3 h-3 text-amber-300 fill-amber-300" />
               SUPERFAST
             </span>
-            <span>Delivery in 10-15 minutes to your doorstep</span>
+            <span>Delivery within {DELIVERY_MINUTES} minutes of approval</span>
           </div>
 
           <div className="hidden md:flex items-center gap-6 text-xs text-white/90">
@@ -133,7 +141,7 @@ const Navbar = () => {
       </div>
 
       {/* Main Navigation Bar */}
-      <div className="max-w-7xl mx-auto px-4 py-3 sm:py-3.5 flex items-center justify-between gap-4">
+      <div className="max-w-7xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3.5 flex flex-wrap md:flex-nowrap items-center justify-between gap-x-3 gap-y-2.5">
         {/* Mobile menu toggle & Brand Logo */}
         <div className="flex items-center gap-3">
           <button 
@@ -162,7 +170,7 @@ const Navbar = () => {
                   SMART
                 </span>
               </div>
-              <span className="text-[10px] sm:text-[11px] text-gray-500 font-medium tracking-tight">
+              <span className="hidden sm:block text-[11px] text-gray-500 font-medium tracking-tight">
                 {STORE_INFO.tagline}
               </span>
             </div>
@@ -180,7 +188,7 @@ const Navbar = () => {
           </div>
           <div className="flex flex-col">
             <div className="flex items-center gap-1 text-[11px] font-bold text-rkmart-700 uppercase tracking-wider">
-              <span>Delivery in 10 Mins</span>
+              <span>Delivery in {DELIVERY_MINUTES} Mins</span>
               <ChevronDown className="w-3 h-3 text-gray-400 group-hover:translate-y-0.5 transition-transform" />
             </div>
             <span className="text-xs text-gray-700 font-medium truncate max-w-[140px]">
@@ -190,7 +198,7 @@ const Navbar = () => {
         </button>
 
         {/* Live Search Bar */}
-        <div className="flex-1 max-w-xl relative">
+        <div className="order-last md:order-none basis-full md:basis-0 md:flex-1 md:max-w-xl relative">
           <form onSubmit={handleSubmitSearch} className="relative">
             <div className={`relative flex items-center rounded-2xl bg-gray-100/90 border transition-all duration-200 ${
               isSearchFocused ? 'border-rkmart-600 bg-white ring-4 ring-rkmart-100' : 'border-transparent hover:bg-gray-100'
@@ -357,6 +365,25 @@ const Navbar = () => {
             )}
           </button>
 
+          {isAuthenticated && currentUser.role === 'admin' && (
+            <button
+              type="button"
+              onClick={() => navigate('/admin')}
+              className="hidden sm:flex items-center gap-1.5 py-2 px-3 text-xs font-bold text-white bg-gray-900 hover:bg-black rounded-xl"
+            >
+              <LayoutDashboard className="w-4 h-4" /> Admin
+            </button>
+          )}
+          {isAuthenticated && currentUser.role !== 'admin' && (
+            <button
+              type="button"
+              onClick={() => navigate('/orders')}
+              className="hidden sm:flex items-center gap-1.5 py-2 px-3 text-xs font-bold text-gray-700 hover:text-rkmart-700 hover:bg-rkmart-50 rounded-xl"
+            >
+              <Package className="w-4 h-4" /> My Orders
+            </button>
+          )}
+
           {/* User Account / Login */}
           <button
             type="button"
@@ -390,7 +417,7 @@ const Navbar = () => {
                 </span>
               )}
             </div>
-            <div className="flex flex-col text-left">
+            <div className="hidden sm:flex flex-col text-left">
               <span className="text-[10px] font-medium text-white/80 leading-tight">
                 {cartCount === 0 ? 'My Cart' : `${cartCount} items`}
               </span>

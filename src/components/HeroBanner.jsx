@@ -39,7 +39,7 @@ const HeroBanner = () => {
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
-      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl shadow-soft h-[200px] sm:h-[300px] md:h-[380px] lg:h-[420px] bg-gray-900 group">
+      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl shadow-soft h-[220px] sm:h-[300px] md:h-[380px] lg:h-[420px] bg-gray-900 group">
         {HERO_BANNERS.map((banner, index) => {
           const isActive = index === currentIndex;
           return (
@@ -57,9 +57,9 @@ const HeroBanner = () => {
               />
 
               {/* Gradient Overlay */}
-              <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/40 to-transparent flex items-center">
-                <div className="max-w-xl px-6 sm:px-12 text-white">
-                  <div className="inline-flex items-center gap-1.5 bg-rkaccent text-white text-xs font-black uppercase tracking-wider px-3 py-1 rounded-full mb-3 shadow-sm animate-pulse-subtle">
+              <div className="absolute inset-0 bg-gradient-to-r from-black/95 from-0% via-black/80 via-45% to-transparent to-80% flex items-center">
+                <div className="max-w-xl px-5 sm:px-12 text-white">
+                  <div className="inline-flex items-center gap-1.5 bg-rkaccent text-white text-[10px] sm:text-xs font-black uppercase tracking-wider px-2.5 sm:px-3 py-1 rounded-full mb-2 sm:mb-3 shadow-sm">
                     <Sparkles className="w-3.5 h-3.5" />
                     <span>{banner.badge}</span>
                   </div>

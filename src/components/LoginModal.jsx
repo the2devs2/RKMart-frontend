@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
+import { useNavigate } from 'react-router-dom';
 import {
   X,
   Phone,
@@ -39,6 +40,7 @@ import { STORE_INFO } from '../data/mockData';
 
 const LoginModal = () => {
   const dispatch = useDispatch();
+  const navigate = useNavigate();
   const isOpen = useSelector(selectIsLoginModalOpen);
   const isAuthenticated = useSelector(selectIsAuthenticated);
   const currentUser = useSelector(selectCurrentUser);
@@ -184,6 +186,11 @@ const LoginModal = () => {
   };
 
   // Logout handler
+  const goTo = (path) => {
+    handleClose();
+    navigate(path);
+  };
+
   const handleLogout = () => {
     dispatch(logoutUser());
     handleClose();
@@ -285,13 +292,30 @@ const LoginModal = () => {
                   </div>
                   <div>
                     <span className="block text-[11px] text-gray-400 font-medium">Express</span>
-                    <span className="text-xs font-bold text-gray-800">10-15 Min Ready</span>
+                    <span className="text-xs font-bold text-gray-800">30 Min Delivery</span>
                   </div>
                 </div>
               </div>
 
               {/* Action Buttons */}
               <div className="space-y-2 pt-2">
+                {currentUser?.role === 'admin' ? (
+                  <button
+                    type="button"
+                    onClick={() => goTo('/admin')}
+                    className="w-full bg-gray-900 hover:bg-black text-white py-3.5 rounded-2xl text-xs font-bold shadow-md transition-all flex items-center justify-center gap-2"
+                  >
+                    <span>Open Admin Panel</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => goTo('/orders')}
+                    className="w-full bg-gray-900 hover:bg-black text-white py-3.5 rounded-2xl text-xs font-bold shadow-md transition-all flex items-center justify-center gap-2"
+                  >
+                    <span>My Orders &amp; Tracking</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={handleClose}

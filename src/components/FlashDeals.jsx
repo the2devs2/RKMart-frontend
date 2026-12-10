@@ -1,33 +1,28 @@
 import React, { useState, useEffect } from 'react';
 import { Sparkles, Timer, Flame, ChevronRight } from 'lucide-react';
-import { PRODUCTS } from '../data/mockData';
+import { useSelector } from 'react-redux';
+import { selectDiscountedProducts } from '../store/productsSlice';
 import ProductCard from './ProductCard';
 
-const FlashDeals = () => {
-  const flashProducts = PRODUCTS.filter((p) => p.isFlashDeal || p.discount?.includes('2'));
+// Counts down to local midnight, when the day's deals refresh.
+const timeUntilMidnight = () => {
+  const now = new Date();
+  const end = new Date(now);
+  end.setHours(24, 0, 0, 0);
+  const total = Math.max(0, Math.floor((end - now) / 1000));
+  return { hours: Math.floor(total / 3600), minutes: Math.floor((total % 3600) / 60), seconds: total % 60 };
+};
 
-  // Live countdown timer state
-  const [timeLeft, setTimeLeft] = useState({
-    hours: 5,
-    minutes: 42,
-    seconds: 19,
-  });
+const FlashDeals = () => {
+  const flashProducts = useSelector(selectDiscountedProducts);
+  const [timeLeft, setTimeLeft] = useState(timeUntilMidnight);
 
   useEffect(() => {
-    const timer = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev.seconds > 0) {
-          return { ...prev, seconds: prev.seconds - 1 };
-        } else if (prev.minutes > 0) {
-          return { ...prev, minutes: 59, seconds: 59 };
-        } else if (prev.hours > 0) {
-          return { ...prev, hours: prev.hours - 1, minutes: 59, seconds: 59 };
-        }
-        return { hours: 6, minutes: 0, seconds: 0 };
-      });
-    }, 1000);
+    const timer = setInterval(() => setTimeLeft(timeUntilMidnight()), 1000);
     return () => clearInterval(timer);
   }, []);
+
+  if (flashProducts.length === 0) return null;
 
   const formatNum = (n) => String(n).padStart(2, '0');
 

@@ -11,12 +11,16 @@ import {
   ArrowRight,
   Heart
 } from 'lucide-react';
-import { STORE_INFO, CATEGORIES } from '../data/mockData';
+import { useSelector } from 'react-redux';
+import { Link } from 'react-router-dom';
+import { STORE_INFO } from '../data/mockData';
+import { selectCategories } from '../store/productsSlice';
 import { setSelectedCategory } from '../store/productsSlice';
 import { showToast } from '../store/uiSlice';
 
 const Footer = () => {
   const dispatch = useDispatch();
+  const CATEGORIES = useSelector(selectCategories);
   const [emailInput, setEmailInput] = useState('');
 
   const handleSubscribe = (e) => {
@@ -92,7 +96,7 @@ const Footer = () => {
             </div>
 
             <p className="text-gray-400 leading-relaxed">
-              Buy from your own store RK Mega Mart. Dedicated to delivering fresh staples, packaged snacks, baby care, and daily home essentials in 10-15 minutes.
+              Buy from your own store RK Mega Mart. Dedicated to delivering fresh staples, packaged snacks, baby care, and daily home essentials within 30 minutes.
             </p>
 
             <div className="space-y-2 pt-1 text-gray-300 font-medium">
@@ -176,7 +180,7 @@ const Footer = () => {
               <li><a href="#" className="hover:text-white">Return & Refund Policy</a></li>
               <li><a href="#" className="hover:text-white">Shipping & Delivery Policy</a></li>
               <li><a href="#" className="hover:text-white">Contact Us</a></li>
-              <li><a href="#" className="hover:text-white">Track Order</a></li>
+              <li><Link to="/orders" className="hover:text-white">Track Order</Link></li>
             </ul>
 
             <div className="pt-4">
@@ -184,10 +188,6 @@ const Footer = () => {
                 Payment Methods Supported
               </span>
               <div className="flex flex-wrap gap-1.5 text-[10px] font-bold text-gray-300">
-                <span className="bg-gray-800 px-2 py-1 rounded border border-gray-700">UPI / QR</span>
-                <span className="bg-gray-800 px-2 py-1 rounded border border-gray-700">Google Pay</span>
-                <span className="bg-gray-800 px-2 py-1 rounded border border-gray-700">PhonePe</span>
-                <span className="bg-gray-800 px-2 py-1 rounded border border-gray-700">Cards</span>
                 <span className="bg-gray-800 px-2 py-1 rounded border border-gray-700">Cash on Delivery</span>
               </div>
             </div>

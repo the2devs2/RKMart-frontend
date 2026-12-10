@@ -25,8 +25,8 @@ const Toast = () => {
   };
 
   return (
-    <div className="fixed bottom-20 md:bottom-6 right-4 sm:right-6 z-50 animate-slide-up">
-      <div className="flex items-center gap-3 bg-gray-900/95 backdrop-blur-md text-white py-3 px-4 rounded-2xl shadow-xl border border-gray-800 max-w-sm">
+    <div className="fixed top-3 inset-x-3 sm:inset-x-auto sm:top-auto sm:bottom-6 sm:right-6 z-[60] flex justify-center animate-slide-up">
+      <div className="flex items-center gap-3 bg-gray-900/95 backdrop-blur-md text-white py-3 px-4 rounded-2xl shadow-xl border border-gray-800 w-full sm:w-auto max-w-sm">
         {icons[toast.type] || icons.info}
         <p className="text-xs sm:text-sm font-semibold flex-1">
           {toast.message}

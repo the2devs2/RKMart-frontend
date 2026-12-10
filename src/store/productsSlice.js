@@ -1,9 +1,9 @@
-import { createSlice } from '@reduxjs/toolkit';
-import { PRODUCTS, CATEGORIES } from '../data/mockData';
+import { createSlice, createSelector } from '@reduxjs/toolkit';
+import { mapProduct, mapCategory } from '../utils/catalog';
 
 const initialState = {
-  products: PRODUCTS,
-  categories: CATEGORIES,
+  products: [],
+  categories: [],
   selectedCategory: 'all',
   searchQuery: '',
   sortBy: 'popular', // 'popular', 'price-low', 'price-high', 'discount'
@@ -33,15 +33,26 @@ const productsSlice = createSlice({
         state.wishlist.push(productId);
       }
     },
-    // Action ready for future API payload integration
-    setProductsFromApi: (state, action) => {
-      state.products = action.payload;
+    setCatalogError: (state) => {
+      if (state.status !== 'succeeded') state.status = 'failed';
+    },
+    // Called with the raw API payload whenever the live catalog is (re)loaded.
+    setCatalog: (state, action) => {
+      const { products, categories } = action.payload;
+      if (products) state.products = products.map(mapProduct);
+      if (categories) {
+        state.categories = categories.map(mapCategory);
+        // If the admin deleted the category the shopper is browsing, fall back to all items.
+        if (state.selectedCategory !== 'all' && !state.categories.some((c) => c.slug === state.selectedCategory)) {
+          state.selectedCategory = 'all';
+        }
+      }
       state.status = 'succeeded';
     },
   },
 });
 
-export const { setSelectedCategory, setSearchQuery, setSortBy, toggleWishlist, setProductsFromApi } = productsSlice.actions;
+export const { setSelectedCategory, setSearchQuery, setSortBy, toggleWishlist, setCatalog, setCatalogError } = productsSlice.actions;
 
 // Selectors
 export const selectAllProducts = (state) => state.products.products;
@@ -50,6 +61,10 @@ export const selectSelectedCategory = (state) => state.products.selectedCategory
 export const selectSearchQuery = (state) => state.products.searchQuery;
 export const selectSortBy = (state) => state.products.sortBy;
 export const selectWishlist = (state) => state.products.wishlist;
+
+export const selectCatalogStatus = (state) => state.products.status;
+export const selectFeaturedProducts = createSelector([selectAllProducts], (products) => products.filter((p) => p.isFeatured));
+export const selectDiscountedProducts = createSelector([selectAllProducts], (products) => products.filter((p) => p.discount));
 
 export const selectFilteredProducts = (state) => {
   const { products, selectedCategory, searchQuery, sortBy } = state.products;

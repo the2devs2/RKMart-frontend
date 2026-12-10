@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
+import { useNavigate } from 'react-router-dom';
 import { 
   X, 
   Trash2, 
@@ -31,8 +32,11 @@ import {
   applyCoupon, 
   removeCoupon 
 } from '../store/cartSlice';
-import { selectActiveAddress } from '../store/userSlice';
-import { selectIsCartOpen, closeCart, openLocationModal, showToast } from '../store/uiSlice';
+import { selectActiveAddress, selectIsAuthenticated, selectCurrentUser } from '../store/userSlice';
+import { selectIsCartOpen, closeCart, openLocationModal, openLoginModal, showToast } from '../store/uiSlice';
+import { usePlaceOrderMutation, apiErrorMessage } from '../store/api/shopApi';
+import { productApi } from '../store/api/productApi';
+import { DELIVERY_MINUTES, PLACEHOLDER_IMAGE, formatDateTime } from '../utils/catalog';
 
 const CartDrawer = () => {
   const dispatch = useDispatch();
@@ -49,7 +53,20 @@ const CartDrawer = () => {
 
   const [couponInput, setCouponInput] = useState('');
   const [couponError, setCouponError] = useState('');
-  const [orderPlaced, setOrderPlaced] = useState(false);
+  const [placed, setPlaced] = useState(null); // response of the last successful order
+  const [checkoutError, setCheckoutError] = useState('');
+  const isAuthenticated = useSelector(selectIsAuthenticated);
+  const currentUser = useSelector(selectCurrentUser);
+  const [placeOrder, { isLoading: isPlacing }] = usePlaceOrderMutation();
+  const navigate = useNavigate();
+
+  // Closing the drawer (backdrop, X, or navigating away) dismisses the confirmation screen.
+  useEffect(() => {
+    if (!isOpen) {
+      setPlaced(null);
+      setCheckoutError('');
+    }
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -75,14 +92,42 @@ const CartDrawer = () => {
     dispatch(showToast({ message: 'Coupon removed', type: 'info' }));
   };
 
-  const handleCheckout = () => {
-    setOrderPlaced(true);
-    setTimeout(() => {
-      dispatch(clearCart());
-      setOrderPlaced(false);
+  const handleCheckout = async () => {
+    setCheckoutError('');
+    if (!isAuthenticated) {
       dispatch(closeCart());
-      dispatch(showToast({ message: 'Order placed successfully! Delivery in 12 mins 🛵', type: 'success' }));
-    }, 2500);
+      dispatch(openLoginModal());
+      dispatch(showToast({ message: 'Please sign in to place your order', type: 'info' }));
+      return;
+    }
+    if (!activeAddress.street) {
+      dispatch(openLocationModal());
+      dispatch(showToast({ message: 'Add a delivery address to continue', type: 'info' }));
+      return;
+    }
+
+    const address = [activeAddress.street, activeAddress.city, activeAddress.state, activeAddress.pincode]
+      .filter(Boolean)
+      .join(', ');
+    try {
+      const result = await placeOrder({
+        shipping_address: `${address} | Phone: ${currentUser.phone}`,
+        items: items.map((item) => ({ variant_id: item.variantId, quantity: item.quantity })),
+        coupon_code: coupon?.code,
+      }).unwrap();
+      dispatch(clearCart());
+      setPlaced(result);
+    } catch (err) {
+      setCheckoutError(apiErrorMessage(err, 'We could not place your order. Please try again.'));
+      // Stock or prices may have changed - pull the fresh catalog so the cart corrects itself.
+      dispatch(productApi.util.invalidateTags(['Search', 'Product']));
+    }
+  };
+
+  const closeAfterOrder = (path) => {
+    setPlaced(null);
+    dispatch(closeCart());
+    if (path) navigate(path);
   };
 
   return (
@@ -107,7 +152,7 @@ const CartDrawer = () => {
               </h2>
               <span className="text-[11px] text-emerald-600 font-bold flex items-center gap-1">
                 <Zap className="w-3 h-3 fill-emerald-500 text-emerald-500" />
-                Delivery in 10-15 Mins
+                Delivery within {DELIVERY_MINUTES} mins
               </span>
             </div>
           </div>
@@ -121,21 +166,30 @@ const CartDrawer = () => {
           </button>
         </div>
 
-        {/* Success Modal / Order Confirmation Overlay */}
-        {orderPlaced ? (
+        {/* Order Confirmation */}
+        {placed ? (
           <div className="flex-1 p-6 flex flex-col items-center justify-center text-center bg-white">
-            <div className="w-20 h-20 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mb-4 animate-bounce">
+            <div className="w-20 h-20 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mb-4">
               <CheckCircle className="w-12 h-12" />
             </div>
-            <h3 className="text-xl font-black text-gray-900 mb-2">
-              Order Confirmed! 🎉
-            </h3>
+            <h3 className="text-xl font-black text-gray-900 mb-1">Order #{placed.orderId} placed!</h3>
             <p className="text-xs sm:text-sm text-gray-600 max-w-xs mb-4">
-              Your grocery order has been placed with RK Smart Store. Rider is packing your items now!
+              RK Mart will confirm your order shortly. You pay <span className="font-bold">₹{placed.totalAmount}</span> in cash on delivery.
             </p>
-            <div className="bg-emerald-50 text-emerald-800 border border-emerald-200 p-3 rounded-2xl text-xs font-semibold w-full max-w-xs">
-              Estimated Delivery: <span className="font-bold">12-15 Mins</span>
+            <div className="bg-emerald-50 text-emerald-800 border border-emerald-200 p-3 rounded-2xl text-xs font-semibold w-full max-w-xs mb-5">
+              Delivery promised by <span className="font-bold">{formatDateTime(placed.etaAt)}</span>
+              <span className="block font-medium text-emerald-700">({DELIVERY_MINUTES} minutes from now)</span>
             </div>
+            <button
+              type="button"
+              onClick={() => closeAfterOrder('/orders')}
+              className="w-full max-w-xs bg-rkmart-700 hover:bg-rkmart-800 text-white font-bold py-3 rounded-2xl mb-2"
+            >
+              Track my order
+            </button>
+            <button type="button" onClick={() => closeAfterOrder()} className="text-xs font-bold text-gray-500 hover:underline">
+              Continue shopping
+            </button>
           </div>
         ) : (
           <>
@@ -194,8 +248,8 @@ const CartDrawer = () => {
                     <div className="flex items-center gap-2 text-xs">
                       <MapPin className="w-4 h-4 text-rkmart-700 flex-shrink-0" />
                       <div className="truncate max-w-[220px]">
-                        <span className="font-bold text-gray-800">Delivering to {activeAddress.type}: </span>
-                        <span className="text-gray-500">{activeAddress.street}</span>
+                        <span className="font-bold text-gray-800">Delivering to: </span>
+                        <span className="text-gray-500">{activeAddress.street || "Add a delivery address"}</span>
                       </div>
                     </div>
                     <button
@@ -217,6 +271,7 @@ const CartDrawer = () => {
                         <img
                           src={item.image}
                           alt={item.name}
+                          onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = PLACEHOLDER_IMAGE; }}
                           className="w-14 h-14 object-contain rounded-xl bg-gray-50 p-1 flex-shrink-0"
                         />
                         <div className="flex-1 min-w-0">
@@ -375,21 +430,27 @@ const CartDrawer = () => {
             {/* Bottom Checkout Actions */}
             {items.length > 0 && (
               <div className="p-4 border-t border-gray-100 bg-white space-y-2">
+                {checkoutError && (
+                  <p className="text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-100 rounded-xl px-3 py-2">
+                    {checkoutError}
+                  </p>
+                )}
                 <button
                   type="button"
                   onClick={handleCheckout}
-                  className="w-full bg-rkmart-700 hover:bg-rkmart-800 text-white font-black py-3.5 px-4 rounded-2xl shadow-lg hover:shadow-float flex items-center justify-between transition-all active:scale-[0.99] group"
+                  disabled={isPlacing}
+                  className="w-full bg-rkmart-700 hover:bg-rkmart-800 disabled:opacity-60 text-white font-black py-3.5 px-4 rounded-2xl shadow-lg hover:shadow-float flex items-center justify-between transition-all active:scale-[0.99] group"
                 >
                   <div className="flex flex-col text-left">
                     <span className="text-[11px] text-white/80 uppercase tracking-wider font-semibold">
-                      To Pay
+                      To Pay (Cash on Delivery)
                     </span>
                     <span className="text-lg font-black leading-tight">
                       ₹{grandTotal}
                     </span>
                   </div>
                   <div className="flex items-center gap-2 text-sm font-bold">
-                    <span>Proceed to Pay</span>
+                    <span>{isPlacing ? 'Placing order...' : 'Place Order'}</span>
                     <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
                   </div>
                 </button>
@@ -397,7 +458,7 @@ const CartDrawer = () => {
                 <div className="flex items-center justify-between text-[11px] text-gray-400 pt-1">
                   <span className="flex items-center gap-1">
                     <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
-                    100% Safe & Secure Payments
+                    Pay cash when it arrives
                   </span>
                   <button
                     type="button"

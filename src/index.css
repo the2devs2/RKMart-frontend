@@ -35,3 +35,24 @@
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* ---------- Visual polish ---------- */
+@layer base {
+  body {
+    background:
+      radial-gradient(1200px 500px at 85% -10%, rgba(255, 114, 34, 0.06), transparent 60%),
+      radial-gradient(900px 500px at -10% 0%, rgba(151, 19, 77, 0.05), transparent 55%),
+      #faf9f8;
+    -webkit-tap-highlight-color: transparent;
+  }
+  h1, h2, h3 { letter-spacing: -0.015em; }
+  :focus-visible { outline: 2px solid #cf1d65; outline-offset: 2px; }
+  img { image-rendering: auto; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+
+/* Safe-area padding for phones with a home indicator */
+.pb-safe { padding-bottom: max(0.5rem, env(safe-area-inset-bottom)); }

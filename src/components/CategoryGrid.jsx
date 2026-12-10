@@ -1,12 +1,14 @@
 import React from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Sparkles, ArrowRight } from 'lucide-react';
-import { CATEGORIES } from '../data/mockData';
-import { selectSelectedCategory, setSelectedCategory } from '../store/productsSlice';
+import { selectSelectedCategory, setSelectedCategory, selectCategories } from '../store/productsSlice';
 
 const CategoryGrid = () => {
   const dispatch = useDispatch();
   const selectedCategory = useSelector(selectSelectedCategory);
+  const CATEGORIES = useSelector(selectCategories);
+
+  if (CATEGORIES.length === 0) return null;
 
   const handleSelect = (slug) => {
     dispatch(setSelectedCategory(slug));
@@ -37,7 +39,7 @@ const CategoryGrid = () => {
         </button>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4">
+      <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2.5 sm:gap-4">
         {CATEGORIES.map((cat) => {
           const isSelected = selectedCategory === cat.slug;
           return (
@@ -45,14 +47,14 @@ const CategoryGrid = () => {
               key={cat.id}
               type="button"
               onClick={() => handleSelect(cat.slug)}
-              className={`group flex flex-col items-center text-center p-3 sm:p-4 rounded-2xl border transition-all duration-300 relative overflow-hidden ${
+              className={`group flex flex-col items-center text-center p-2.5 sm:p-4 rounded-2xl border transition-all duration-300 relative overflow-hidden ${
                 isSelected
                   ? 'bg-rkmart-50/70 border-rkmart-500 shadow-md ring-2 ring-rkmart-500/20'
                   : 'bg-white border-gray-100 hover:border-rkmart-200 hover:shadow-card hover:-translate-y-1'
               }`}
             >
               {/* Category Graphic Container */}
-              <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gray-50 flex items-center justify-center p-2 mb-3 group-hover:scale-105 transition-transform duration-300">
+              <div className="w-14 h-14 sm:w-20 sm:h-20 rounded-2xl bg-gray-50 flex items-center justify-center p-2 mb-3 group-hover:scale-105 transition-transform duration-300">
                 <img
                   src={cat.icon}
                   alt={cat.name}
@@ -62,10 +64,10 @@ const CategoryGrid = () => {
               </div>
 
               {/* Title & Item count */}
-              <h3 className="text-xs sm:text-sm font-bold text-gray-800 group-hover:text-rkmart-700 transition-colors line-clamp-2">
+              <h3 className="text-[11px] sm:text-sm font-bold text-gray-800 group-hover:text-rkmart-700 transition-colors line-clamp-2">
                 {cat.name}
               </h3>
-              <span className="text-[11px] text-gray-400 font-medium mt-1">
+              <span className="hidden sm:block text-[11px] text-gray-400 font-medium mt-1">
                 {cat.itemCount}
               </span>
 

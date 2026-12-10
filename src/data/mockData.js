@@ -3,7 +3,7 @@ export const STORE_INFO = {
   name: "RK Smart Store",
   tagline: "Buy from your own store RK Mega Mart",
   logo: "https://cdn2.clevup.in/219726/1690126347673_WhatsAppImage20230723at90119PM.jpeg?width=96&height=96&format=png",
-  deliveryTime: "10-15 Mins",
+  deliveryTime: "30 Mins",
   phone: "+91 90010 23029",
   altPhone: "+91 70144 82447",
   email: "shashankpatodi@gmail.com",

@@ -4,6 +4,7 @@ import { Plus, Minus, Heart, Zap, Eye, Star } from 'lucide-react';
 import { addToCart, decreaseQuantity, selectCartItems } from '../store/cartSlice';
 import { toggleWishlist, selectWishlist } from '../store/productsSlice';
 import { openQuickView, showToast } from '../store/uiSlice';
+import { cartLineFor, DELIVERY_MINUTES, PLACEHOLDER_IMAGE } from '../utils/catalog';
 
 const ProductCard = ({ product }) => {
   const dispatch = useDispatch();
@@ -16,6 +17,11 @@ const ProductCard = ({ product }) => {
 
   const isWishlisted = wishlist.includes(product.id);
 
+  // Price, MRP and stock belong to the selected size/pack.
+  const line = cartLineFor(product, selectedOption) || { ...product, stock: 0 };
+  const { price, mrp, stock } = line;
+  const outOfStock = stock < 1;
+
   // Check if this product with the selectedOption is currently in the cart
   const cartItem = cartItems.find(
     (item) => item.id === product.id && item.selectedOption === selectedOption
@@ -24,10 +30,11 @@ const ProductCard = ({ product }) => {
 
   const handleAddToCart = (e) => {
     e.stopPropagation();
-    dispatch(addToCart({
-      ...product,
-      selectedOption,
-    }));
+    if (outOfStock || quantityInCart >= stock) {
+      dispatch(showToast({ message: stock < 1 ? 'Sorry, this item is out of stock' : `Only ${stock} available`, type: 'error' }));
+      return;
+    }
+    dispatch(addToCart(line));
     dispatch(showToast({
       message: `Added "${product.name}" to cart`,
       type: 'success',
@@ -59,7 +66,7 @@ const ProductCard = ({ product }) => {
   return (
     <div 
       onClick={handleOpenQuickView}
-      className="group relative bg-white rounded-2xl border border-gray-100 hover:border-rkmart-200 shadow-sm hover:shadow-card transition-all duration-300 flex flex-col justify-between overflow-hidden cursor-pointer"
+      className="group relative bg-white rounded-2xl sm:rounded-3xl border border-gray-100 hover:border-rkmart-200 shadow-sm hover:shadow-float hover:-translate-y-0.5 transition-all duration-300 flex flex-col justify-between overflow-hidden cursor-pointer"
     >
       {/* Top badges & Wishlist */}
       <div className="absolute top-2.5 left-2.5 right-2.5 z-10 flex items-center justify-between pointer-events-none">
@@ -69,9 +76,9 @@ const ProductCard = ({ product }) => {
               {product.discount}
             </span>
           )}
-          <span className="bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold px-1.5 py-0.5 rounded-md flex items-center gap-0.5">
+          <span className="hidden sm:flex bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold px-1.5 py-0.5 rounded-md items-center gap-0.5">
             <Zap className="w-2.5 h-2.5 fill-emerald-500 text-emerald-500" />
-            10 MINS
+            {DELIVERY_MINUTES} MIN
           </span>
         </div>
 
@@ -86,11 +93,12 @@ const ProductCard = ({ product }) => {
       </div>
 
       {/* Product Image */}
-      <div className="relative pt-8 pb-3 px-4 flex items-center justify-center bg-gradient-to-b from-gray-50/50 to-white overflow-hidden">
+      <div className="relative pt-9 pb-3 px-3 sm:px-4 flex items-center justify-center bg-gradient-to-b from-rkmart-50/50 via-orange-50/20 to-white overflow-hidden">
         <img
           src={product.image}
           alt={product.name}
-          className="w-36 h-36 sm:w-44 sm:h-44 object-contain group-hover:scale-105 transition-transform duration-500 filter drop-shadow-sm"
+          onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = PLACEHOLDER_IMAGE; }}
+          className="w-28 h-28 sm:w-44 sm:h-44 object-contain group-hover:scale-105 transition-transform duration-500 filter drop-shadow-sm"
           loading="lazy"
         />
 
@@ -108,7 +116,7 @@ const ProductCard = ({ product }) => {
       </div>
 
       {/* Product Info & Pricing */}
-      <div className="p-3.5 sm:p-4 flex flex-col flex-1 justify-between bg-white border-t border-gray-50">
+      <div className="p-3 sm:p-4 flex flex-col flex-1 justify-between bg-white border-t border-gray-50">
         <div>
           {/* Rating & Category */}
           <div className="flex items-center justify-between text-[11px] text-gray-400 mb-1">
@@ -155,23 +163,27 @@ const ProductCard = ({ product }) => {
           <div className="flex flex-col">
             <div className="flex items-baseline gap-1.5">
               <span className="text-base sm:text-lg font-black text-gray-900 leading-tight">
-                ₹{product.price}
+                ₹{price}
               </span>
-              {product.mrp && product.mrp > product.price && (
+              {mrp && mrp > price && (
                 <span className="text-xs text-gray-400 line-through">
-                  ₹{product.mrp}
+                  ₹{mrp}
                 </span>
               )}
             </div>
-            {product.mrp && product.mrp > product.price && (
+            {mrp && mrp > price && (
               <span className="text-[10px] font-bold text-emerald-600">
-                Save ₹{product.mrp - product.price}
+                Save ₹{mrp - price}
               </span>
             )}
           </div>
 
           {/* Cart Quantity Stepper or Add Button */}
-          {quantityInCart === 0 ? (
+          {outOfStock ? (
+            <span className="text-[11px] font-black uppercase tracking-wider text-rose-600 bg-rose-50 border border-rose-100 px-3 py-1.5 rounded-xl">
+              Out of stock
+            </span>
+          ) : quantityInCart === 0 ? (
             <button
               type="button"
               onClick={handleAddToCart}

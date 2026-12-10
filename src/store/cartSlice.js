@@ -10,6 +10,14 @@ const getSavedCart = () => {
   }
 };
 
+const persist = (items) => {
+  try {
+    localStorage.setItem('rkmart_cart', JSON.stringify(items));
+  } catch (e) {
+    console.error(e);
+  }
+};
+
 const initialState = {
   items: getSavedCart(),
   coupon: null, // { code: 'RKMART50', discount: 50 }
@@ -26,6 +34,7 @@ const cartSlice = createSlice({
       const product = action.payload;
       const existing = state.items.find(item => item.id === product.id && item.selectedOption === product.selectedOption);
       if (existing) {
+        if (existing.stock != null && existing.quantity >= existing.stock) return; // cannot exceed stock
         existing.quantity += 1;
       } else {
         state.items.push({
@@ -87,10 +96,33 @@ const cartSlice = createSlice({
     removeCoupon: (state) => {
       state.coupon = null;
     },
+    // Re-price the saved cart against the live catalog (prices/stock may have changed, items may be gone).
+    syncCart: (state, action) => {
+      const catalog = action.payload; // mapped products
+      const variants = new Map();
+      for (const p of catalog) for (const v of p.variants) variants.set(v.id, { p, v });
+      state.items = state.items
+        .map((item) => {
+          const hit = variants.get(item.variantId);
+          if (!hit || hit.v.stock < 1) return null;
+          const { p, v } = hit;
+          return {
+            ...item,
+            name: p.name,
+            image: p.image,
+            price: v.price,
+            mrp: v.mrp && v.mrp > v.price ? v.mrp : null,
+            stock: v.stock,
+            quantity: Math.min(item.quantity, v.stock),
+          };
+        })
+        .filter(Boolean);
+      persist(state.items);
+    },
   },
 });
 
-export const { addToCart, decreaseQuantity, removeFromCart, clearCart, applyCoupon, removeCoupon } = cartSlice.actions;
+export const { addToCart, decreaseQuantity, removeFromCart, clearCart, applyCoupon, removeCoupon, syncCart } = cartSlice.actions;
 
 // Selectors
 export const selectCartItems = (state) => state.cart.items;
@@ -106,13 +138,14 @@ export const selectGrandTotal = (state) => {
   const subtotal = selectCartSubtotal(state);
   if (subtotal === 0) return 0;
   const deliveryFee = selectDeliveryFee(state);
-  const discount = state.cart.coupon ? state.cart.coupon.discount : 0;
-  return Math.max(0, subtotal + deliveryFee + state.cart.handlingFee - discount);
+  // The server never lets a coupon exceed the item total, so mirror that here.
+  const discount = state.cart.coupon ? Math.min(state.cart.coupon.discount, subtotal) : 0;
+  return subtotal + deliveryFee + state.cart.handlingFee - discount;
 };
 export const selectTotalSavings = (state) => {
   const mrpTotal = selectCartMrpTotal(state);
   const subtotal = selectCartSubtotal(state);
-  const discount = state.cart.coupon ? state.cart.coupon.discount : 0;
+  const discount = state.cart.coupon ? Math.min(state.cart.coupon.discount, subtotal) : 0;
   return Math.max(0, (mrpTotal - subtotal) + discount);
 };
 

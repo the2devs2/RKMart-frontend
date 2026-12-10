@@ -3,6 +3,8 @@ import { useDispatch, useSelector } from 'react-redux';
 import { SlidersHorizontal, SearchX, Loader2, Sparkles } from 'lucide-react';
 import { 
   selectFilteredProducts, 
+  selectCategories,
+  selectCatalogStatus,
   selectSelectedCategory, 
   selectSearchQuery, 
   selectSortBy, 
@@ -10,9 +12,7 @@ import {
   setSearchQuery, 
   setSortBy 
 } from '../store/productsSlice';
-import { CATEGORIES } from '../data/mockData';
 import ProductCard from './ProductCard';
-import { useSearchProductsQuery } from '../store/api/productApi';
 
 const ProductCatalog = () => {
   const dispatch = useDispatch();
@@ -21,26 +21,12 @@ const ProductCatalog = () => {
   const searchQuery = useSelector(selectSearchQuery);
   const sortBy = useSelector(selectSortBy);
 
-  // Search API integration via RTK Query
-  const { 
-    data: apiSearchResults = [], 
-    isFetching: isSearching, 
-    isSuccess: isApiSuccess 
-  } = useSearchProductsQuery(
-    { 
-      q: searchQuery, 
-      categoryId: selectedCategory !== 'all' ? selectedCategory : undefined, 
-      sort: sortBy 
-    },
-    { skip: !searchQuery }
-  );
-
-  // When searching, prefer API search results if returned; otherwise gracefully fallback to local products
-  const products = searchQuery
-    ? (isApiSuccess && apiSearchResults.length > 0 ? apiSearchResults : localFilteredProducts)
-    : localFilteredProducts;
-
-  const isLiveApiResults = searchQuery && isApiSuccess && apiSearchResults.length > 0;
+  const CATEGORIES = useSelector(selectCategories);
+  const catalogStatus = useSelector(selectCatalogStatus);
+  // The whole live catalog is already in memory, so search/filter/sort happen instantly here.
+  const products = localFilteredProducts;
+  const isSearching = catalogStatus === 'idle'; // still loading the first time
+  const isLiveApiResults = false;
 
   const activeCategoryObj = CATEGORIES.find(c => c.slug === selectedCategory);
   const categoryTitle = selectedCategory === 'all' ? 'All Groceries & Essentials' : activeCategoryObj?.name || selectedCategory;
