@@ -1,8 +1,10 @@
 import React from 'react';
-import { useDispatch } from 'react-redux';
+import { useSelector } from 'react-redux';
+import { useNavigate } from 'react-router-dom';
 import { ArrowRight, Sparkles } from 'lucide-react';
 import ProductCard from './ProductCard';
-import { setSelectedCategory } from '../store/productsSlice';
+import { selectCategories } from '../store/productsSlice';
+import { categoryPath } from '../utils/catalog';
 
 const DealSection = ({ 
   title, 
@@ -12,14 +14,17 @@ const DealSection = ({
   categoryFilter,
   products = [] 
 }) => {
-  const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const categories = useSelector(selectCategories);
 
   const handleViewAll = () => {
-    if (categoryFilter) {
-      dispatch(setSelectedCategory(categoryFilter));
+    const cat = categoryFilter && categories.find((c) => c.name.toLowerCase() === String(categoryFilter).toLowerCase());
+    if (cat) {
+      navigate(categoryPath(cat));
+      window.scrollTo({ top: 0 });
+      return;
     }
-    const elem = document.getElementById('products-section');
-    if (elem) elem.scrollIntoView({ behavior: 'smooth' });
+    document.getElementById('products-section')?.scrollIntoView({ behavior: 'smooth' });
   };
 
   if (!products || products.length === 0) return null;

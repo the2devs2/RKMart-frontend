@@ -3,12 +3,9 @@ import { useDispatch, useSelector } from 'react-redux';
 import { SlidersHorizontal, SearchX, Loader2, Sparkles } from 'lucide-react';
 import { 
   selectFilteredProducts, 
-  selectCategories,
   selectCatalogStatus,
-  selectSelectedCategory, 
   selectSearchQuery, 
   selectSortBy, 
-  setSelectedCategory, 
   setSearchQuery, 
   setSortBy 
 } from '../store/productsSlice';
@@ -17,19 +14,16 @@ import ProductCard from './ProductCard';
 const ProductCatalog = () => {
   const dispatch = useDispatch();
   const localFilteredProducts = useSelector(selectFilteredProducts);
-  const selectedCategory = useSelector(selectSelectedCategory);
   const searchQuery = useSelector(selectSearchQuery);
   const sortBy = useSelector(selectSortBy);
 
-  const CATEGORIES = useSelector(selectCategories);
   const catalogStatus = useSelector(selectCatalogStatus);
   // The whole live catalog is already in memory, so search/filter/sort happen instantly here.
   const products = localFilteredProducts;
   const isSearching = catalogStatus === 'idle'; // still loading the first time
   const isLiveApiResults = false;
 
-  const activeCategoryObj = CATEGORIES.find(c => c.slug === selectedCategory);
-  const categoryTitle = selectedCategory === 'all' ? 'All Groceries & Essentials' : activeCategoryObj?.name || selectedCategory;
+  const categoryTitle = 'All Groceries & Essentials';
 
   return (
     <section id="products-section" className="max-w-7xl mx-auto px-4 py-8">
@@ -90,39 +84,6 @@ const ProductCatalog = () => {
         </div>
       </div>
 
-      {/* Quick Category Filter Pills */}
-      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-4 mb-6">
-        <button
-          type="button"
-          onClick={() => dispatch(setSelectedCategory('all'))}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
-            selectedCategory === 'all'
-              ? 'bg-rkmart-700 text-white shadow-md'
-              : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-200'
-          }`}
-        >
-          All Items
-        </button>
-        {CATEGORIES.map((cat) => {
-          const isSelected = selectedCategory === cat.slug;
-          return (
-            <button
-              key={cat.id}
-              type="button"
-              onClick={() => dispatch(setSelectedCategory(cat.slug))}
-              className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
-                isSelected
-                  ? 'bg-rkmart-700 text-white shadow-md'
-                  : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-200'
-              }`}
-            >
-              <img src={cat.icon} alt="" className="w-4 h-4 object-contain rounded-full" />
-              <span>{cat.name}</span>
-            </button>
-          );
-        })}
-      </div>
-
       {/* Products Grid */}
       {isSearching ? (
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 gap-3 sm:gap-6 animate-pulse">
@@ -152,12 +113,11 @@ const ProductCatalog = () => {
             No products found
           </h3>
           <p className="text-xs sm:text-sm text-gray-500 max-w-sm mx-auto mb-5">
-            We couldn't find matches in this category or search query. Try exploring other categories or clearing your search.
+            We couldn't find matches for your search. Try different words or clear your search.
           </p>
           <button
             type="button"
             onClick={() => {
-              dispatch(setSelectedCategory('all'));
               dispatch(setSearchQuery(''));
             }}
             className="bg-rkmart-700 text-white hover:bg-rkmart-800 text-xs font-bold px-5 py-2.5 rounded-xl shadow-md transition-all"

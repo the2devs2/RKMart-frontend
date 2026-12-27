@@ -11,6 +11,7 @@ import Toast from './components/Toast';
 import MobileBottomNav from './components/MobileBottomNav';
 import Home from './pages/Home';
 import MyOrders from './pages/MyOrders';
+import CategoryPage from './pages/CategoryPage';
 import AdminApp from './pages/admin/AdminApp';
 import { selectAuthToken } from './store/userSlice';
 import { useGetProfileQuery } from './store/api/authApi';
@@ -49,6 +50,7 @@ function StoreLayout() {
       <main className="flex-1 pb-12">
         <Routes>
           <Route path="/" element={<Home />} />
+          <Route path="/category/:slug" element={<CategoryPage />} />
           <Route path="/orders" element={<MyOrders />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

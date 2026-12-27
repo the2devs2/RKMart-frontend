@@ -74,3 +74,18 @@ export const ORDER_STATUS = {
 export const formatINR = (n) => `₹${Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 export const formatDateTime = (d) =>
   new Date(d).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+
+// URL for a category's own page, e.g. /category/10-personal-care
+export const categoryPath = (cat) =>
+  `/category/${cat.id}-${String(cat.name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`;
+
+// Scroll to a block on the home page; goes to the home page first when on another page.
+export function goToSection(navigate, id) {
+  const scroll = () => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+  if (window.location.pathname !== '/') {
+    navigate('/');
+    setTimeout(scroll, 200);
+  } else {
+    scroll();
+  }
+}

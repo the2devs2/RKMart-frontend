@@ -3,20 +3,15 @@ import { useDispatch, useSelector } from 'react-redux';
 import { Home, Grid, Tag, ShoppingCart, User } from 'lucide-react';
 import { selectCartTotalCount } from '../store/cartSlice';
 import { openCart, openLoginModal } from '../store/uiSlice';
-import { setSelectedCategory } from '../store/productsSlice';
+import { useNavigate } from 'react-router-dom';
+import { goToSection } from '../utils/catalog';
 
 const MobileBottomNav = () => {
   const dispatch = useDispatch();
+  const navigate = useNavigate();
   const cartCount = useSelector(selectCartTotalCount);
 
-  const scrollTo = (id) => {
-    const elem = document.getElementById(id);
-    if (elem) {
-      elem.scrollIntoView({ behavior: 'smooth' });
-    } else {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-  };
+  const scrollTo = (id) => goToSection(navigate, id);
 
   return (
     <div className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-gray-200 px-4 pt-2 pb-safe flex items-center justify-around shadow-lg">
@@ -24,7 +19,7 @@ const MobileBottomNav = () => {
       <button
         type="button"
         onClick={() => {
-          dispatch(setSelectedCategory('all'));
+          if (window.location.pathname !== '/') navigate('/');
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
         className="flex flex-col items-center gap-1 text-gray-600 hover:text-rkmart-700 transition-colors"
@@ -36,7 +31,7 @@ const MobileBottomNav = () => {
       {/* Categories */}
       <button
         type="button"
-        onClick={() => scrollTo('products-section')}
+        onClick={() => scrollTo('categories-section')}
         className="flex flex-col items-center gap-1 text-gray-600 hover:text-rkmart-700 transition-colors"
       >
         <Grid className="w-5 h-5" />

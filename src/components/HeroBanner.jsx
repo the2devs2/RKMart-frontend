@@ -1,11 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import { useDispatch } from 'react-redux';
+import { useSelector } from 'react-redux';
+import { useNavigate } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Sparkles, ArrowRight } from 'lucide-react';
 import { HERO_BANNERS } from '../data/mockData';
-import { setSelectedCategory } from '../store/productsSlice';
+import { selectCategories } from '../store/productsSlice';
+import { categoryPath } from '../utils/catalog';
 
 const HeroBanner = () => {
-  const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const categories = useSelector(selectCategories);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
 
@@ -26,11 +29,13 @@ const HeroBanner = () => {
   };
 
   const handleBannerClick = (catFilter) => {
-    if (catFilter && catFilter !== 'All') {
-      dispatch(setSelectedCategory(catFilter.toLowerCase().replace(/ & /g, '-').replace(/ /g, '-')));
+    const cat = catFilter && categories.find((c) => c.name.toLowerCase() === String(catFilter).toLowerCase());
+    if (cat) {
+      navigate(categoryPath(cat));
+      window.scrollTo({ top: 0 });
+      return;
     }
-    const elem = document.getElementById('products-section');
-    if (elem) elem.scrollIntoView({ behavior: 'smooth' });
+    document.getElementById('products-section')?.scrollIntoView({ behavior: 'smooth' });
   };
 
   return (

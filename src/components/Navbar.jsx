@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { 
   Search, 
@@ -19,17 +19,16 @@ import {
   Package,
   LayoutDashboard
 } from 'lucide-react';
+import { categoryPath, goToSection } from '../utils/catalog';
 import { 
   selectCartTotalCount, 
   selectCartSubtotal 
 } from '../store/cartSlice';
 import { 
-  selectSelectedCategory, 
   selectSearchQuery, 
   selectWishlist, 
   selectCategories,
   selectAllProducts,
-  setSelectedCategory, 
   setSearchQuery 
 } from '../store/productsSlice';
 import { 
@@ -58,7 +57,8 @@ const Navbar = () => {
   const isAuthenticated = useSelector(selectIsAuthenticated);
   const currentUser = useSelector(selectCurrentUser);
   const wishlist = useSelector(selectWishlist);
-  const selectedCategory = useSelector(selectSelectedCategory);
+  const { pathname } = useLocation();
+  const activeCategoryId = (pathname.match(/^\/category\/(\d+)/) || [])[1];
   const searchQuery = useSelector(selectSearchQuery);
 
   const [isSearchFocused, setIsSearchFocused] = useState(false);
@@ -91,22 +91,19 @@ const Navbar = () => {
     dispatch(setSearchQuery(''));
   };
 
-  const handleCategoryClick = (catId) => {
-    dispatch(setSelectedCategory(catId));
-    if (window.location.pathname !== '/') {
-      navigate('/');
-      setTimeout(() => document.getElementById('products-section')?.scrollIntoView({ behavior: 'smooth' }), 150);
+  const handleCategoryClick = (cat) => {
+    if (cat === 'all') {
+      goToSection(navigate, 'products-section');
       return;
     }
-    const elem = document.getElementById('products-section');
-    if (elem) elem.scrollIntoView({ behavior: 'smooth' });
+    navigate(categoryPath(cat));
+    window.scrollTo({ top: 0 });
   };
 
   const handleSubmitSearch = (e) => {
     if (e) e.preventDefault();
     setIsSearchFocused(false);
-    const elem = document.getElementById('products-section');
-    if (elem) elem.scrollIntoView({ behavior: 'smooth' });
+    goToSection(navigate, 'products-section');
   };
 
   const handleSelectProduct = (product) => {
@@ -243,8 +240,7 @@ const Navbar = () => {
                     type="button"
                     onMouseDown={() => {
                       dispatch(setSearchQuery(item));
-                      const elem = document.getElementById('products-section');
-                      if (elem) elem.scrollIntoView({ behavior: 'smooth' });
+                      goToSection(navigate, 'products-section');
                     }}
                     className="text-xs bg-gray-50 hover:bg-rkmart-50 hover:text-rkmart-700 text-gray-700 font-medium py-1.5 px-3 rounded-full border border-gray-100 transition-colors"
                   >
@@ -350,10 +346,7 @@ const Navbar = () => {
           {/* Wishlist */}
           <button
             type="button"
-            onClick={() => {
-              const elem = document.getElementById('products-section');
-              if (elem) elem.scrollIntoView({ behavior: 'smooth' });
-            }}
+            onClick={() => goToSection(navigate, 'products-section')}
             className="hidden sm:flex relative p-2 text-gray-600 hover:text-rkmart-700 hover:bg-rkmart-50 rounded-xl transition-all"
             title="Wishlist"
           >
@@ -436,7 +429,7 @@ const Navbar = () => {
             type="button"
             onClick={() => handleCategoryClick('all')}
             className={`px-3 py-1.5 text-xs font-semibold rounded-lg whitespace-nowrap transition-all ${
-              selectedCategory === 'all'
+              pathname === '/' && !searchQuery
                 ? 'bg-rkmart-700 text-white shadow-sm'
                 : 'text-gray-700 hover:bg-white hover:text-rkmart-700'
             }`}
@@ -445,12 +438,12 @@ const Navbar = () => {
           </button>
 
           {CATEGORIES.slice(0, 8).map((cat) => {
-            const isActive = selectedCategory === cat.slug;
+            const isActive = activeCategoryId === cat.slug;
             return (
               <button
                 key={cat.id}
                 type="button"
-                onClick={() => handleCategoryClick(cat.slug)}
+                onClick={() => handleCategoryClick(cat)}
                 className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg whitespace-nowrap transition-all ${
                   isActive
                     ? 'bg-rkmart-700 text-white shadow-sm'
@@ -476,7 +469,7 @@ const Navbar = () => {
                 <button
                   key={cat.id}
                   type="button"
-                  onClick={() => handleCategoryClick(cat.slug)}
+                  onClick={() => handleCategoryClick(cat)}
                   className="w-full flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-gray-700 hover:bg-rkmart-50 hover:text-rkmart-700 text-left"
                 >
                   <img src={cat.icon} alt="" className="w-4 h-4 object-contain" />
@@ -517,7 +510,7 @@ const Navbar = () => {
                 key={cat.id}
                 type="button"
                 onClick={() => {
-                  handleCategoryClick(cat.slug);
+                  handleCategoryClick(cat);
                   setMobileMenuOpen(false);
                 }}
                 className="flex items-center gap-2 p-2 rounded-lg bg-gray-50 hover:bg-rkmart-50 text-left text-xs font-medium text-gray-700 hover:text-rkmart-700"

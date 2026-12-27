@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { useDispatch } from 'react-redux';
 import { 
   Phone, 
   Mail, 
@@ -11,15 +10,16 @@ import {
   ArrowRight,
   Heart
 } from 'lucide-react';
-import { useSelector } from 'react-redux';
-import { Link } from 'react-router-dom';
+import { useSelector, useDispatch } from 'react-redux';
+import { Link, useNavigate } from 'react-router-dom';
 import { STORE_INFO } from '../data/mockData';
 import { selectCategories } from '../store/productsSlice';
-import { setSelectedCategory } from '../store/productsSlice';
+import { categoryPath, goToSection } from '../utils/catalog';
 import { showToast } from '../store/uiSlice';
 
 const Footer = () => {
   const dispatch = useDispatch();
+  const navigate = useNavigate();
   const CATEGORIES = useSelector(selectCategories);
   const [emailInput, setEmailInput] = useState('');
 
@@ -31,10 +31,12 @@ const Footer = () => {
     }
   };
 
-  const handleCategoryClick = (slug) => {
-    dispatch(setSelectedCategory(slug));
-    const elem = document.getElementById('products-section');
-    if (elem) elem.scrollIntoView({ behavior: 'smooth' });
+  const handleCategoryClick = (cat) => {
+    if (cat === 'all') goToSection(navigate, 'products-section');
+    else {
+      navigate(categoryPath(cat));
+      window.scrollTo({ top: 0 });
+    }
   };
 
   return (
@@ -129,7 +131,7 @@ const Footer = () => {
                 <li key={cat.id}>
                   <button
                     type="button"
-                    onClick={() => handleCategoryClick(cat.slug)}
+                    onClick={() => handleCategoryClick(cat)}
                     className="hover:text-white hover:underline transition-colors"
                   >
                     {cat.name}
@@ -149,7 +151,7 @@ const Footer = () => {
                 <li key={cat.id}>
                   <button
                     type="button"
-                    onClick={() => handleCategoryClick(cat.slug)}
+                    onClick={() => handleCategoryClick(cat)}
                     className="hover:text-white hover:underline transition-colors"
                   >
                     {cat.name}
