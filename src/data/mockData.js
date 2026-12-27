@@ -7,7 +7,6 @@ export const STORE_INFO = {
   phone: "+91 90010 23029",
   altPhone: "+91 70144 82447",
   email: "shashankpatodi@gmail.com",
-  freeDeliveryThreshold: 299,
   defaultAddress: "Shop 12, Main Market, RK Mega Mart",
 };
 

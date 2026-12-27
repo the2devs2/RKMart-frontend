@@ -10,7 +10,6 @@ import {
   Tag, 
   ArrowRight, 
   CheckCircle, 
-  Sparkles, 
   ShieldCheck, 
   MapPin, 
   Clock,
@@ -69,10 +68,6 @@ const CartDrawer = () => {
   }, [isOpen]);
 
   if (!isOpen) return null;
-
-  const freeDeliveryThreshold = 299;
-  const remainingForFreeDelivery = Math.max(0, freeDeliveryThreshold - subtotal);
-  const progressPercent = Math.min(100, Math.round((subtotal / freeDeliveryThreshold) * 100));
 
   const handleApplyCoupon = (codeToApply) => {
     const code = codeToApply || couponInput;
@@ -193,33 +188,6 @@ const CartDrawer = () => {
           </div>
         ) : (
           <>
-            {/* Free Delivery Meter */}
-            {items.length > 0 && (
-              <div className="bg-gradient-to-r from-rkmart-50 to-orange-50 px-4 py-3 border-b border-gray-100">
-                <div className="flex items-center justify-between text-xs font-bold mb-1.5">
-                  <span className="text-gray-800">
-                    {remainingForFreeDelivery === 0 ? (
-                      <span className="text-emerald-700 flex items-center gap-1">
-                        <Sparkles className="w-3.5 h-3.5" />
-                        Yay! You unlocked FREE Delivery!
-                      </span>
-                    ) : (
-                      <span>
-                        Add <span className="text-rkmart-700">₹{remainingForFreeDelivery}</span> more for <span className="text-emerald-600">FREE Delivery</span>
-                      </span>
-                    )}
-                  </span>
-                  <span className="text-[11px] text-gray-500 font-semibold">{progressPercent}%</span>
-                </div>
-                <div className="w-full bg-gray-200 h-2 rounded-full overflow-hidden">
-                  <div 
-                    className="bg-gradient-to-r from-rkmart-700 to-rkaccent h-full rounded-full transition-all duration-500"
-                    style={{ width: `${progressPercent}%` }}
-                  />
-                </div>
-              </div>
-            )}
-
             {/* Scrollable Items Container */}
             <div className="flex-1 overflow-y-auto p-4 space-y-3">
               {items.length === 0 ? (
@@ -399,19 +367,12 @@ const CartDrawer = () => {
                       </div>
                     )}
                     <div className="flex justify-between text-gray-600">
-                      <span className="flex items-center gap-1">
-                        Delivery Fee
-                        {deliveryFee === 0 && (
-                          <span className="text-[10px] font-bold bg-emerald-100 text-emerald-800 px-1.5 py-0.2 rounded">
-                            FREE
-                          </span>
-                        )}
-                      </span>
-                      <span>{deliveryFee === 0 ? <span className="line-through text-gray-400">₹25</span> : `₹${deliveryFee}`}</span>
+                      <span>Delivery Fee</span>
+                      <span className="font-semibold text-gray-800">₹{deliveryFee}</span>
                     </div>
                     <div className="flex justify-between text-gray-600">
                       <span>Handling & Packaging</span>
-                      <span className="font-semibold text-gray-800">₹4</span>
+                      <span className="font-semibold text-gray-800">₹0</span>
                     </div>
                     <div className="pt-2 border-t border-gray-200 flex justify-between items-baseline text-sm font-black text-gray-900">
                       <span>Grand Total</span>

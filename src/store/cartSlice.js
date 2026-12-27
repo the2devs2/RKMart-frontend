@@ -21,9 +21,8 @@ const persist = (items) => {
 const initialState = {
   items: getSavedCart(),
   coupon: null, // { code: 'RKMART50', discount: 50 }
-  deliveryFee: 25,
-  handlingFee: 4,
-  freeDeliveryThreshold: 299,
+  deliveryFee: 50, // flat, must match rkmartBE/config/store.js
+  handlingFee: 0,
 };
 
 const cartSlice = createSlice({
@@ -132,7 +131,7 @@ export const selectCartMrpTotal = (state) => state.cart.items.reduce((sum, item)
 export const selectCartCoupon = (state) => state.cart.coupon;
 export const selectDeliveryFee = (state) => {
   const subtotal = selectCartSubtotal(state);
-  return subtotal >= state.cart.freeDeliveryThreshold || subtotal === 0 ? 0 : state.cart.deliveryFee;
+  return subtotal === 0 ? 0 : state.cart.deliveryFee;
 };
 export const selectGrandTotal = (state) => {
   const subtotal = selectCartSubtotal(state);

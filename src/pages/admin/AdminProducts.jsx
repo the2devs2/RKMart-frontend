@@ -5,7 +5,7 @@ import { useGetCategoriesQuery } from '../../store/api/productApi';
 import { useGetAdminProductsQuery, useSaveProductMutation, useDeleteProductMutation, apiErrorMessage } from '../../store/api/shopApi';
 import { showToast } from '../../store/uiSlice';
 import { PLACEHOLDER_IMAGE, formatINR } from '../../utils/catalog';
-import { Button, Field, Modal, Spinner, Empty, inputClass } from './ui';
+import { Button, Field, Modal, Spinner, Empty, ImageUpload, inputClass } from './ui';
 
 const blankVariant = () => ({ variant_name: '', price: '', mrp: '', stock_quantity: '0' });
 
@@ -68,12 +68,7 @@ function ProductForm({ product, categories, onClose }) {
             </select>
           </Field>
         </div>
-        <div className="grid sm:grid-cols-[1fr_auto] gap-4 items-end">
-          <Field label="Image URL" hint="Paste a link to the product photo.">
-            <input className={inputClass} value={form.image} onChange={set('image')} placeholder="https://..." />
-          </Field>
-          <img src={form.image || PLACEHOLDER_IMAGE} alt="" className="w-16 h-16 object-contain rounded-lg bg-gray-50 border" onError={(e) => { e.currentTarget.src = PLACEHOLDER_IMAGE; }} />
-        </div>
+        <ImageUpload label="Product photo" value={form.image} onChange={(url) => setForm((f) => ({ ...f, image: url }))} />
         <Field label="Description"><textarea className={inputClass} rows={2} value={form.description} onChange={set('description')} /></Field>
 
         <div>

@@ -5,7 +5,7 @@ import { useGetCategoriesQuery } from '../../store/api/productApi';
 import { useSaveCategoryMutation, useDeleteCategoryMutation, apiErrorMessage } from '../../store/api/shopApi';
 import { showToast } from '../../store/uiSlice';
 import { PLACEHOLDER_IMAGE } from '../../utils/catalog';
-import { Button, Field, Modal, Spinner, Empty, inputClass } from './ui';
+import { Button, Field, Modal, Spinner, Empty, ImageUpload, inputClass } from './ui';
 
 function CategoryForm({ category, onClose }) {
   const dispatch = useDispatch();
@@ -30,10 +30,7 @@ function CategoryForm({ category, onClose }) {
     <Modal title={category ? 'Edit category' : 'Add category'} onClose={onClose}>
       <form onSubmit={submit} className="space-y-4">
         <Field label="Name"><input className={inputClass} value={name} onChange={(e) => setName(e.target.value)} autoFocus /></Field>
-        <Field label="Image URL" hint="Optional. Paste a link to an icon or photo.">
-          <input className={inputClass} value={image} onChange={(e) => setImage(e.target.value)} placeholder="https://..." />
-        </Field>
-        {image && <img src={image} alt="" className="w-16 h-16 object-contain rounded-lg bg-gray-50 border" onError={(e) => { e.currentTarget.src = PLACEHOLDER_IMAGE; }} />}
+        <ImageUpload label="Category image" value={image} onChange={setImage} />
         {error && <p className="text-xs font-semibold text-rose-600">{error}</p>}
         <div className="flex justify-end gap-2">
           <Button variant="outline" onClick={onClose}>Cancel</Button>

@@ -82,6 +82,15 @@ export const shopApi = createApi({
         onQueryStarted: refreshStorefront,
       }),
 
+      /* ----- admin: image upload (multipart; the browser sets the content type) ----- */
+      uploadImage: builder.mutation({
+        query: (file) => {
+          const body = new FormData();
+          body.append('image', file);
+          return { url: '/admin/upload', method: 'POST', body };
+        },
+      }),
+
       /* ----- admin: customers ----- */
       getCustomers: builder.query({ query: () => '/admin/users', providesTags: ['Customers'] }),
     };
@@ -101,6 +110,7 @@ export const {
   useSaveCategoryMutation,
   useDeleteCategoryMutation,
   useGetCustomersQuery,
+  useUploadImageMutation,
 } = shopApi;
 
 export const apiErrorMessage = (error, fallback = 'Something went wrong. Please try again.') =>

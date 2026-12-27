@@ -18,6 +18,11 @@ export default defineConfig(({ mode }) => {
           target: backendUrl,
           changeOrigin: true,
         },
+        // Images uploaded from the admin panel are served by the backend.
+        '/uploads': {
+          target: backendUrl,
+          changeOrigin: true,
+        },
       },
     },
   }

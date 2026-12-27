@@ -41,7 +41,7 @@ const Footer = () => {
     <footer className="bg-gray-900 text-gray-300 pt-12 pb-24 md:pb-12 border-t border-gray-800">
       <div className="max-w-7xl mx-auto px-4">
         {/* Newsletter & App Download Strip */}
-        <div className="bg-gradient-to-r from-rkmart-700 to-rose-900 rounded-3xl p-6 sm:p-8 mb-12 shadow-xl flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        {/* <div className="bg-gradient-to-r from-rkmart-700 to-rose-900 rounded-3xl p-6 sm:p-8 mb-12 shadow-xl flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="max-w-md">
             <span className="text-xs font-bold uppercase tracking-wider text-amber-300">
               Never Miss A Flash Deal
@@ -71,7 +71,7 @@ const Footer = () => {
               <ArrowRight className="w-4 h-4" />
             </button>
           </form>
-        </div>
+        </div> */}
 
         {/* 4-Column Footer Links */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 pb-10 border-b border-gray-800 text-xs">

@@ -4,6 +4,9 @@ server {
   root /usr/share/nginx/html;
   index index.html;
 
+  # Admin image uploads (the backend itself limits them to 5 MB).
+  client_max_body_size 6m;
+
   gzip on;
   gzip_types text/css application/javascript application/json image/svg+xml;
 
@@ -18,6 +21,14 @@ server {
     proxy_set_header X-Real-IP $remote_addr;
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_read_timeout 30s;
+  }
+
+  # Product / category images uploaded from the admin panel are stored by the backend.
+  location /uploads/ {
+    set $backend ${BACKEND_URL};
+    proxy_pass $backend;
+    proxy_set_header Host $host;
     proxy_read_timeout 30s;
   }
 
