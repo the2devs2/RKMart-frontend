@@ -22,6 +22,7 @@ import {
   selectCartMrpTotal,
   selectCartCoupon, 
   selectDeliveryFee, 
+  selectFreeDeliveryThreshold,
   selectGrandTotal, 
   selectTotalSavings,
   addToCart, 
@@ -46,6 +47,7 @@ const CartDrawer = () => {
   const mrpTotal = useSelector(selectCartMrpTotal);
   const coupon = useSelector(selectCartCoupon);
   const deliveryFee = useSelector(selectDeliveryFee);
+  const freeDeliveryThreshold = useSelector(selectFreeDeliveryThreshold);
   const grandTotal = useSelector(selectGrandTotal);
   const totalSavings = useSelector(selectTotalSavings);
   const activeAddress = useSelector(selectActiveAddress);
@@ -347,6 +349,20 @@ const CartDrawer = () => {
                     </div>
                   </div>
 
+                  {/* Free delivery progress */}
+                  <div className={`px-3.5 py-2.5 rounded-2xl border text-xs font-semibold ${subtotal >= freeDeliveryThreshold ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-amber-50 border-amber-200 text-amber-900'}`}>
+                    {subtotal >= freeDeliveryThreshold ? (
+                      <span>🎉 You've unlocked FREE delivery!</span>
+                    ) : (
+                      <>
+                        <span>Add <b>₹{freeDeliveryThreshold - subtotal}</b> more for FREE delivery</span>
+                        <div className="mt-1.5 h-1.5 rounded-full bg-amber-200 overflow-hidden">
+                          <div className="h-full bg-rkaccent transition-all" style={{ width: `${Math.min(100, (subtotal / freeDeliveryThreshold) * 100)}%` }} />
+                        </div>
+                      </>
+                    )}
+                  </div>
+
                   {/* Bill Details */}
                   <div className="p-3.5 bg-gray-50 rounded-2xl border border-gray-100 space-y-2 text-xs">
                     <h5 className="font-bold text-gray-900 text-xs uppercase tracking-wider mb-2">
@@ -368,7 +384,11 @@ const CartDrawer = () => {
                     )}
                     <div className="flex justify-between text-gray-600">
                       <span>Delivery Fee</span>
-                      <span className="font-semibold text-gray-800">₹{deliveryFee}</span>
+                      {deliveryFee === 0 ? (
+                        <span className="font-bold text-emerald-600">FREE</span>
+                      ) : (
+                        <span className="font-semibold text-gray-800">₹{deliveryFee}</span>
+                      )}
                     </div>
                     <div className="flex justify-between text-gray-600">
                       <span>Handling & Packaging</span>
