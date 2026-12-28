@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { useDispatch } from 'react-redux';
-import { Plus, Pencil, Trash2, X } from 'lucide-react';
+import { useDispatch, useSelector } from 'react-redux';
+import { Plus, Pencil, Trash2, X, FileSpreadsheet, Loader2 } from 'lucide-react';
 import { useGetCategoriesQuery } from '../../store/api/productApi';
 import { useGetAdminProductsQuery, useSaveProductMutation, useDeleteProductMutation, apiErrorMessage } from '../../store/api/shopApi';
 import { showToast } from '../../store/uiSlice';
@@ -113,6 +113,8 @@ function ProductForm({ product, categories, onClose }) {
   );
 }
 
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/+$/, '');
+
 export default function AdminProducts() {
   const dispatch = useDispatch();
   const { data: products = [], isLoading } = useGetAdminProductsQuery();
@@ -121,6 +123,33 @@ export default function AdminProducts() {
   const [editing, setEditing] = useState(null); // null | {} (new) | product
   const [q, setQ] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
+  const token = useSelector((state) => state.user?.token);
+  const [exporting, setExporting] = useState(false);
+
+  // Downloads the whole catalogue (every product and pack size) as an Excel file.
+  const handleExport = async () => {
+    setExporting(true);
+    try {
+      const res = await fetch(`${API_BASE}/admin/products/export`, {
+        headers: { authorization: `Bearer ${token || localStorage.getItem('rkmart_token')}` },
+      });
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).message || 'Export failed');
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `rkmart-products-${new Date().toISOString().slice(0, 10)}.xlsx`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      dispatch(showToast({ message: 'Products exported to Excel', type: 'success' }));
+    } catch (err) {
+      dispatch(showToast({ message: err.message || 'Export failed. Please try again.', type: 'error' }));
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const shown = useMemo(
     () =>
@@ -146,7 +175,12 @@ export default function AdminProducts() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-black text-gray-900">Products <span className="text-sm font-bold text-gray-400">({products.length})</span></h1>
-        <Button onClick={() => setEditing({})}><Plus className="w-4 h-4" /> Add product</Button>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={handleExport} disabled={exporting || products.length === 0}>
+            {exporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileSpreadsheet className="w-4 h-4" />} Export to Excel
+          </Button>
+          <Button onClick={() => setEditing({})}><Plus className="w-4 h-4" /> Add product</Button>
+        </div>
       </div>
       <div className="flex flex-wrap gap-2">
         <input className={`${inputClass} max-w-xs`} placeholder="Search products" value={q} onChange={(e) => setQ(e.target.value)} />
