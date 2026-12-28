@@ -1,8 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { Plus, Pencil, Trash2, X, FileSpreadsheet, Loader2 } from 'lucide-react';
-import { useGetCategoriesQuery } from '../../store/api/productApi';
-import { useGetAdminProductsQuery, useSaveProductMutation, useDeleteProductMutation, apiErrorMessage } from '../../store/api/shopApi';
+import { Plus, Pencil, Trash2, X, FileSpreadsheet, Loader2, Upload, Download, CheckCircle2, AlertTriangle, Images } from 'lucide-react';
+import { useGetCategoriesQuery, productApi } from '../../store/api/productApi';
+import { shopApi, useGetAdminProductsQuery, useSaveProductMutation, useDeleteProductMutation, apiErrorMessage } from '../../store/api/shopApi';
 import { showToast } from '../../store/uiSlice';
 import { PLACEHOLDER_IMAGE, formatINR } from '../../utils/catalog';
 import { Button, Field, Modal, Spinner, Empty, ImageUpload, inputClass } from './ui';
@@ -115,6 +115,219 @@ function ProductForm({ product, categories, onClose }) {
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/+$/, '');
 
+
+function authHeader(token) {
+  return { authorization: `Bearer ${token || localStorage.getItem('rkmart_token')}` };
+}
+
+async function downloadFile(path, filename, token) {
+  const res = await fetch(`${API_BASE}${path}`, { headers: authHeader(token) });
+  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).message || 'Download failed');
+  const url = URL.createObjectURL(await res.blob());
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+// Upload an Excel sheet -> check it (dry run) -> confirm to import.
+function ImportModal({ token, onClose }) {
+  const dispatch = useDispatch();
+  const inputRef = React.useRef(null);
+  const [file, setFile] = useState(null);
+  const [report, setReport] = useState(null); // result of the check
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [done, setDone] = useState(null);
+
+  const send = async (f, dryRun) => {
+    const body = new FormData();
+    body.append('file', f);
+    const res = await fetch(`${API_BASE}/admin/products/import${dryRun ? '?dry_run=1' : ''}`, { method: 'POST', headers: authHeader(token), body });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.message || 'Import failed. Please try again.');
+    return data;
+  };
+
+  const choose = async (e) => {
+    const f = e.target.files?.[0];
+    e.target.value = '';
+    if (!f) return;
+    setError(''); setReport(null); setDone(null); setFile(f);
+    if (!/\.xlsx$/i.test(f.name)) return setError('Please choose an Excel .xlsx file.');
+    setBusy(true);
+    try { setReport(await send(f, true)); } catch (err) { setError(err.message); } finally { setBusy(false); }
+  };
+
+  const confirm = async () => {
+    setBusy(true); setError('');
+    try {
+      const result = await send(file, false);
+      setDone(result);
+      dispatch(shopApi.util.invalidateTags(['AdminProducts', 'Stats']));
+      dispatch(productApi.util.invalidateTags(['Search', 'Product', 'Category']));
+      dispatch(showToast({ message: 'Products imported', type: 'success' }));
+    } catch (err) { setError(err.message); } finally { setBusy(false); }
+  };
+
+  const getTemplate = async () => {
+    try { await downloadFile('/admin/products/import-template', 'rkmart-product-import-template.xlsx', token); }
+    catch (err) { setError(err.message); }
+  };
+
+  const importable = report ? report.products_to_create + report.products_to_update : 0;
+  const view = done || report;
+
+  return (
+    <Modal title="Import products from Excel" onClose={onClose} wide>
+      <div className="space-y-4">
+        {!done && (
+          <>
+            <p className="text-sm text-gray-600">Upload an Excel sheet with one row per product pack size. New products are added; products that already exist (same Product ID or exact name) are updated. Product photos: upload them first in the <b>Image library</b>, then put each photo's file name in the sheet.</p>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" onClick={getTemplate}><Download className="w-4 h-4" /> Download template</Button>
+              <input ref={inputRef} type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" className="hidden" onChange={choose} />
+              <Button onClick={() => inputRef.current?.click()} disabled={busy}><Upload className="w-4 h-4" /> {file ? 'Choose a different file' : 'Choose Excel file'}</Button>
+              {file && <span className="self-center text-xs text-gray-500 truncate max-w-[220px]">{file.name}</span>}
+            </div>
+          </>
+        )}
+        {busy && <p className="flex items-center gap-2 text-sm text-gray-500"><Loader2 className="w-4 h-4 animate-spin" /> {report ? 'Importing...' : 'Checking your file...'}</p>}
+        {error && <p className="text-sm font-semibold text-rose-600 bg-rose-50 border border-rose-100 rounded-lg px-3 py-2">{error}</p>}
+
+        {view && (
+          <div className="space-y-3">
+            <div className={`rounded-xl border px-4 py-3 text-sm ${done ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-gray-50 border-gray-200 text-gray-800'}`}>
+              <p className="font-black flex items-center gap-2">{done ? <><CheckCircle2 className="w-4 h-4" /> Import complete</> : 'Ready to import'}</p>
+              <ul className="mt-1 space-y-0.5">
+                <li>{view.products_to_create} new product(s), {view.products_to_update} product(s) updated</li>
+                <li>{view.variants_to_create} new pack size(s), {view.variants_to_update} pack size(s) updated</li>
+                {view.categories_to_create.length > 0 && <li>New categories: {view.categories_to_create.join(', ')}</li>}
+                {view.products_skipped > 0 && <li className="font-bold text-amber-800">{view.products_skipped} product(s) skipped because of errors below</li>}
+              </ul>
+            </div>
+            {view.error_count > 0 && (
+              <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
+                <p className="font-black flex items-center gap-1.5 mb-1"><AlertTriangle className="w-4 h-4" /> {view.error_count} problem(s) found - fix them in Excel and re-upload to include those products</p>
+                <ul className="max-h-40 overflow-y-auto space-y-0.5">
+                  {view.errors.map((e, i) => <li key={i}><b>Row {e.row}:</b> {e.message}</li>)}
+                </ul>
+              </div>
+            )}
+            {!done && view.preview.length > 0 && (
+              <div className="max-h-44 overflow-y-auto border border-gray-100 rounded-xl divide-y divide-gray-50 text-xs">
+                {view.preview.map((p, i) => (
+                  <div key={i} className="flex items-center gap-2 px-3 py-1.5">
+                    <span className={`text-[10px] font-black uppercase px-1.5 py-0.5 rounded ${p.action === 'create' ? 'bg-emerald-50 text-emerald-700' : 'bg-blue-50 text-blue-700'}`}>{p.action === 'create' ? 'New' : 'Update'}</span>
+                    <span className="flex-1 truncate font-semibold text-gray-800">{p.name}</span>
+                    <span className="text-gray-400">{p.variants} size(s)</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        <div className="flex justify-end gap-2">
+          <Button variant="outline" onClick={onClose}>{done ? 'Close' : 'Cancel'}</Button>
+          {!done && <Button disabled={busy || importable === 0} onClick={confirm}>Import {importable > 0 ? `${importable} product(s)` : ''}</Button>}
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
+// Photos kept on the server under their own file names; the Excel import refers to them by name.
+function ImageLibraryModal({ token, onClose }) {
+  const dispatch = useDispatch();
+  const inputRef = React.useRef(null);
+  const [files, setFiles] = useState(null); // null = loading
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState(null); // { type, text }
+  const [q, setQ] = useState('');
+
+  const load = React.useCallback(async () => {
+    try {
+      const res = await fetch(`${API_BASE}/admin/images`, { headers: authHeader(token) });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message);
+      setFiles(data);
+    } catch (err) {
+      setFiles([]);
+      setMessage({ type: 'error', text: err.message || 'Could not load images.' });
+    }
+  }, [token]);
+  React.useEffect(() => { load(); }, [load]);
+
+  const upload = async (e) => {
+    const picked = [...(e.target.files || [])];
+    e.target.value = '';
+    if (!picked.length) return;
+    setBusy(true); setMessage(null);
+    const body = new FormData();
+    picked.forEach((f) => body.append('images', f));
+    try {
+      const res = await fetch(`${API_BASE}/admin/images`, { method: 'POST', headers: authHeader(token), body });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok && !data.rejected) throw new Error(data.message || 'Upload failed.');
+      const parts = [];
+      if (data.saved?.length) parts.push(`${data.saved.length} image(s) uploaded${data.saved.some((x) => x.replaced) ? ` (${data.saved.filter((x) => x.replaced).length} replaced an image with the same name)` : ''}`);
+      if (data.rejected?.length) parts.push(`${data.rejected.length} skipped: ${data.rejected.map((r) => `${r.name} (${r.reason})`).join('; ')}`);
+      setMessage({ type: data.saved?.length ? 'success' : 'error', text: parts.join('. ') });
+      await load();
+      dispatch(productApi.util.invalidateTags(['Search', 'Product']));
+    } catch (err) {
+      setMessage({ type: 'error', text: err.message });
+    } finally { setBusy(false); }
+  };
+
+  const remove = async (f) => {
+    if (!window.confirm(`Delete "${f.name}" from the server? Any product using this image will show a placeholder until you give it a new one.`)) return;
+    try {
+      const res = await fetch(`${API_BASE}/admin/images/${encodeURIComponent(f.name)}`, { method: 'DELETE', headers: authHeader(token) });
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).message || 'Delete failed');
+      await load();
+    } catch (err) { setMessage({ type: 'error', text: err.message }); }
+  };
+
+  const shown = (files || []).filter((f) => f.name.toLowerCase().includes(q.trim().toLowerCase()));
+
+  return (
+    <Modal title="Image library" onClose={onClose} wide>
+      <div className="space-y-4">
+        <p className="text-sm text-gray-600">Upload your product photos here once. In the Excel import sheet, type a photo's exact file name (for example <b>atta-5kg.jpg</b>) in the <b>Image File Name</b> column.</p>
+        <div className="flex flex-wrap gap-2 items-center">
+          <input ref={inputRef} type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif" className="hidden" onChange={upload} />
+          <Button onClick={() => inputRef.current?.click()} disabled={busy}>
+            {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />} Upload images
+          </Button>
+          <span className="text-[11px] text-gray-400">Up to 30 at a time, JPG/PNG/WEBP/GIF, 5 MB each. Same name = replaces the old photo.</span>
+        </div>
+        {message && <p className={`text-xs font-semibold rounded-lg px-3 py-2 border ${message.type === 'success' ? 'text-emerald-800 bg-emerald-50 border-emerald-200' : 'text-rose-700 bg-rose-50 border-rose-100'}`}>{message.text}</p>}
+        {files === null ? <Spinner /> : files.length === 0 ? <Empty>No images on the server yet.</Empty> : (
+          <>
+            <input className={inputClass} placeholder={`Search ${files.length} image(s) by file name`} value={q} onChange={(e) => setQ(e.target.value)} />
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 max-h-[50vh] overflow-y-auto pr-1">
+              {shown.map((f) => (
+                <div key={f.name} className="border border-gray-100 rounded-xl overflow-hidden bg-white group relative">
+                  <img src={`${f.url}?v=${new Date(f.modified).getTime()}`} alt={f.name} loading="lazy" className="w-full h-24 object-contain bg-gray-50" onError={(e) => { e.currentTarget.src = PLACEHOLDER_IMAGE; }} />
+                  <p className="text-[11px] font-semibold text-gray-700 px-2 py-1.5 break-all select-all" title="Click to select, then copy">{f.name}</p>
+                  <button type="button" onClick={() => remove(f)} className="absolute top-1 right-1 p-1.5 bg-white/90 rounded-lg text-rose-500 hover:bg-rose-50 shadow" title="Delete"><Trash2 className="w-3.5 h-3.5" /></button>
+                </div>
+              ))}
+            </div>
+            {shown.length === 0 && <p className="text-xs text-gray-400">No image matches your search.</p>}
+          </>
+        )}
+        <div className="flex justify-end"><Button variant="outline" onClick={onClose}>Close</Button></div>
+      </div>
+    </Modal>
+  );
+}
+
 export default function AdminProducts() {
   const dispatch = useDispatch();
   const { data: products = [], isLoading } = useGetAdminProductsQuery();
@@ -125,24 +338,14 @@ export default function AdminProducts() {
   const [categoryFilter, setCategoryFilter] = useState('');
   const token = useSelector((state) => state.user?.token);
   const [exporting, setExporting] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const [library, setLibrary] = useState(false);
 
   // Downloads the whole catalogue (every product and pack size) as an Excel file.
   const handleExport = async () => {
     setExporting(true);
     try {
-      const res = await fetch(`${API_BASE}/admin/products/export`, {
-        headers: { authorization: `Bearer ${token || localStorage.getItem('rkmart_token')}` },
-      });
-      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).message || 'Export failed');
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `rkmart-products-${new Date().toISOString().slice(0, 10)}.xlsx`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
+      await downloadFile('/admin/products/export', `rkmart-products-${new Date().toISOString().slice(0, 10)}.xlsx`, token);
       dispatch(showToast({ message: 'Products exported to Excel', type: 'success' }));
     } catch (err) {
       dispatch(showToast({ message: err.message || 'Export failed. Please try again.', type: 'error' }));
@@ -175,10 +378,12 @@ export default function AdminProducts() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-black text-gray-900">Products <span className="text-sm font-bold text-gray-400">({products.length})</span></h1>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={handleExport} disabled={exporting || products.length === 0}>
             {exporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileSpreadsheet className="w-4 h-4" />} Export to Excel
           </Button>
+          <Button variant="outline" onClick={() => setLibrary(true)}><Images className="w-4 h-4" /> Image library</Button>
+          <Button variant="outline" onClick={() => setImporting(true)}><Upload className="w-4 h-4" /> Import from Excel</Button>
           <Button onClick={() => setEditing({})}><Plus className="w-4 h-4" /> Add product</Button>
         </div>
       </div>
@@ -266,6 +471,8 @@ export default function AdminProducts() {
         </div>
         </>
       )}
+      {library && <ImageLibraryModal token={token} onClose={() => setLibrary(false)} />}
+      {importing && <ImportModal token={token} onClose={() => setImporting(false)} />}
       {editing && <ProductForm product={editing.id ? editing : null} categories={categories} onClose={() => setEditing(null)} />}
     </div>
   );
