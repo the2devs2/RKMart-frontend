@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { NavLink, Navigate, Route, Routes, Link } from 'react-router-dom';
-import { LayoutDashboard, ClipboardList, Package, Tags, Users, Store, LogOut, BellRing } from 'lucide-react';
+import { LayoutDashboard, ClipboardList, Package, Tags, Users, Store, Flame, LogOut, BellRing } from 'lucide-react';
 import { selectIsAuthenticated, selectCurrentUser, logoutUser } from '../../store/userSlice';
 import { useLoginMutation } from '../../store/api/authApi';
 import { useGetAdminStatsQuery, apiErrorMessage } from '../../store/api/shopApi';
@@ -11,6 +11,7 @@ import AdminOrders from './AdminOrders';
 import AdminProducts from './AdminProducts';
 import AdminCategories from './AdminCategories';
 import AdminCustomers from './AdminCustomers';
+import AdminOffers from './AdminOffers';
 
 function AdminLogin({ notAdmin }) {
   const dispatch = useDispatch();
@@ -77,6 +78,7 @@ const NAV = [
   { to: '/admin/orders', label: 'Orders', icon: ClipboardList },
   { to: '/admin/products', label: 'Products', icon: Package },
   { to: '/admin/categories', label: 'Categories', icon: Tags },
+  { to: '/admin/offers', label: 'Offers', icon: Flame },
   { to: '/admin/customers', label: 'Customers', icon: Users },
 ];
 
@@ -134,6 +136,7 @@ function Shell() {
           <Route path="orders" element={<AdminOrders />} />
           <Route path="products" element={<AdminProducts />} />
           <Route path="categories" element={<AdminCategories />} />
+          <Route path="offers" element={<AdminOffers />} />
           <Route path="customers" element={<AdminCustomers />} />
           <Route path="*" element={<Navigate to="/admin" replace />} />
         </Routes>

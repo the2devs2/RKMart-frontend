@@ -14,7 +14,7 @@ export const shopApi = createApi({
       return headers;
     },
   }),
-  tagTypes: ['MyOrders', 'AdminOrders', 'Stats', 'AdminProducts', 'Customers'],
+  tagTypes: ['MyOrders', 'AdminOrders', 'Stats', 'AdminProducts', 'Customers', 'Offers', 'ActiveOffer'],
   endpoints: (builder) => {
     // After the admin changes the catalog, the shop front must refetch too.
     const refreshStorefront = async (arg, { dispatch, queryFulfilled }) => {
@@ -91,6 +91,22 @@ export const shopApi = createApi({
         },
       }),
 
+      /* ----- offers (the Flash Deals banner) ----- */
+      getActiveOffer: builder.query({
+        query: () => '/offers/active',
+        transformResponse: (r) => r?.offer || null,
+        providesTags: ['ActiveOffer'],
+      }),
+      getAdminOffers: builder.query({ query: () => '/admin/offers', providesTags: ['Offers'] }),
+      saveOffer: builder.mutation({
+        query: ({ id, ...body }) => ({ url: id ? `/admin/offers/${id}` : '/admin/offers', method: id ? 'PUT' : 'POST', body }),
+        invalidatesTags: ['Offers', 'ActiveOffer'],
+      }),
+      deleteOffer: builder.mutation({
+        query: (id) => ({ url: `/admin/offers/${id}`, method: 'DELETE' }),
+        invalidatesTags: ['Offers', 'ActiveOffer'],
+      }),
+
       /* ----- admin: customers ----- */
       getCustomers: builder.query({ query: () => '/admin/users', providesTags: ['Customers'] }),
     };
@@ -110,6 +126,10 @@ export const {
   useSaveCategoryMutation,
   useDeleteCategoryMutation,
   useGetCustomersQuery,
+  useGetActiveOfferQuery,
+  useGetAdminOffersQuery,
+  useSaveOfferMutation,
+  useDeleteOfferMutation,
   useUploadImageMutation,
 } = shopApi;
 

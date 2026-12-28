@@ -1,28 +1,35 @@
 import React, { useState, useEffect } from 'react';
 import { Sparkles, Timer, Flame, ChevronRight } from 'lucide-react';
 import { useSelector } from 'react-redux';
-import { selectDiscountedProducts } from '../store/productsSlice';
+import { selectDiscountedProducts, selectAllProducts } from '../store/productsSlice';
 import ProductCard from './ProductCard';
+import { useGetActiveOfferQuery } from '../store/api/shopApi';
 
-// Counts down to local midnight, when the day's deals refresh.
-const timeUntilMidnight = () => {
-  const now = new Date();
-  const end = new Date(now);
-  end.setHours(24, 0, 0, 0);
-  const total = Math.max(0, Math.floor((end - now) / 1000));
-  return { hours: Math.floor(total / 3600), minutes: Math.floor((total % 3600) / 60), seconds: total % 60 };
+// Time left until the offer's end, as days/hours/minutes/seconds.
+const remaining = (endsAt) => {
+  const total = Math.max(0, Math.floor((new Date(endsAt) - Date.now()) / 1000));
+  return { total, days: Math.floor(total / 86400), hours: Math.floor((total % 86400) / 3600), minutes: Math.floor((total % 3600) / 60), seconds: total % 60 };
 };
 
 const FlashDeals = () => {
-  const flashProducts = useSelector(selectDiscountedProducts);
-  const [timeLeft, setTimeLeft] = useState(timeUntilMidnight);
+  const { data: offer } = useGetActiveOfferQuery(undefined, { pollingInterval: 60000, refetchOnFocus: true });
+  const discounted = useSelector(selectDiscountedProducts);
+  const allProducts = useSelector(selectAllProducts);
+  const [timeLeft, setTimeLeft] = useState(() => remaining(offer?.ends_at));
 
   useEffect(() => {
-    const timer = setInterval(() => setTimeLeft(timeUntilMidnight()), 1000);
+    if (!offer) return undefined;
+    setTimeLeft(remaining(offer.ends_at));
+    const timer = setInterval(() => setTimeLeft(remaining(offer.ends_at)), 1000);
     return () => clearInterval(timer);
-  }, []);
+  }, [offer]);
 
-  if (flashProducts.length === 0) return null;
+  // The admin's chosen products; with none chosen, every discounted product.
+  const flashProducts = offer?.product_ids?.length
+    ? allProducts.filter((p) => offer.product_ids.includes(Number(p.id)))
+    : discounted;
+
+  if (!offer || timeLeft.total <= 0 || flashProducts.length === 0) return null;
 
   const formatNum = (n) => String(n).padStart(2, '0');
 
@@ -37,12 +44,12 @@ const FlashDeals = () => {
           <div>
             <div className="flex items-center gap-2">
               <span className="bg-amber-400 text-rkmart-900 text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full">
-                TODAY'S SPECIAL
+                {offer.badge}
               </span>
-              <span className="text-xs text-white/80 font-medium">Limited Quantity</span>
+              {offer.subtitle && <span className="text-xs text-white/80 font-medium">{offer.subtitle}</span>}
             </div>
             <h2 className="text-xl sm:text-2xl font-black tracking-tight text-white mt-0.5">
-              Flash Deals & Mega Savings
+              {offer.title}
             </h2>
           </div>
         </div>
@@ -54,6 +61,12 @@ const FlashDeals = () => {
             Ends In:
           </span>
           <div className="flex items-center gap-1 font-mono text-xs sm:text-sm font-black">
+            {timeLeft.days > 0 && (
+              <>
+                <span className="bg-white/20 px-2 py-1 rounded-md text-amber-300">{timeLeft.days}d</span>
+                <span>:</span>
+              </>
+            )}
             <span className="bg-white/20 px-2 py-1 rounded-md text-amber-300">
               {formatNum(timeLeft.hours)}h
             </span>
@@ -71,7 +84,7 @@ const FlashDeals = () => {
 
       {/* Grid of Flash Deal items */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-6">
-        {flashProducts.slice(0, 4).map((product) => (
+        {flashProducts.slice(0, 8).map((product) => (
           <ProductCard key={product.id} product={product} />
         ))}
       </div>
