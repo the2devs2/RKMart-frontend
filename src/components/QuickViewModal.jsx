@@ -46,7 +46,7 @@ const QuickViewModal = () => {
 
   if (!isOpen || !product) return null;
 
-  const isWishlisted = wishlist.includes(product.id);
+  const isWishlisted = wishlist.includes(String(product.id));
   const cartItem = cartItems.find(
     (item) => item.id === product.id && item.selectedOption === selectedOption
   );

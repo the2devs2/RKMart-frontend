@@ -26,7 +26,7 @@ import {
 } from '../store/cartSlice';
 import { 
   selectSearchQuery, 
-  selectWishlist, 
+  selectWishlistProducts, 
   selectCategories,
   selectAllProducts,
   setSearchQuery 
@@ -56,7 +56,7 @@ const Navbar = () => {
   const activeAddress = useSelector(selectActiveAddress);
   const isAuthenticated = useSelector(selectIsAuthenticated);
   const currentUser = useSelector(selectCurrentUser);
-  const wishlist = useSelector(selectWishlist);
+  const wishlist = useSelector(selectWishlistProducts);
   const { pathname } = useLocation();
   const activeCategoryId = (pathname.match(/^\/category\/(\d+)/) || [])[1];
   const searchQuery = useSelector(selectSearchQuery);
@@ -347,9 +347,10 @@ const Navbar = () => {
           {/* Wishlist */}
           <button
             type="button"
-            onClick={() => goToSection(navigate, 'products-section')}
+            onClick={() => navigate('/wishlist')}
             className="hidden sm:flex relative p-2 text-gray-600 hover:text-rkmart-700 hover:bg-rkmart-50 rounded-xl transition-all"
             title="Wishlist"
+            aria-label="Wishlist"
           >
             <Heart className="w-6 h-6" />
             {wishlist.length > 0 && (

@@ -1,15 +1,17 @@
 import React from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { Home, Grid, Tag, ShoppingCart, User } from 'lucide-react';
+import { Home, Grid, Heart, ShoppingCart, User } from 'lucide-react';
 import { selectCartTotalCount } from '../store/cartSlice';
 import { openCart, openLoginModal } from '../store/uiSlice';
 import { useNavigate } from 'react-router-dom';
 import { goToSection } from '../utils/catalog';
+import { selectWishlistProducts } from '../store/productsSlice';
 
 const MobileBottomNav = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const cartCount = useSelector(selectCartTotalCount);
+  const wishlistCount = useSelector(selectWishlistProducts).length;
 
   const scrollTo = (id) => goToSection(navigate, id);
 
@@ -38,14 +40,21 @@ const MobileBottomNav = () => {
         <span className="text-[10px] font-bold">Categories</span>
       </button>
 
-      {/* Offers */}
+      {/* Wishlist */}
       <button
         type="button"
-        onClick={() => scrollTo('products-section')}
+        onClick={() => { navigate('/wishlist'); window.scrollTo({ top: 0 }); }}
         className="flex flex-col items-center gap-1 text-gray-600 hover:text-rkmart-700 transition-colors"
       >
-        <Tag className="w-5 h-5 text-rkaccent" />
-        <span className="text-[10px] font-bold text-rkaccent">Offers</span>
+        <div className="relative">
+          <Heart className="w-5 h-5 text-rose-500" />
+          {wishlistCount > 0 && (
+            <span className="absolute -top-1.5 -right-2 bg-rkmart-700 text-white text-[9px] font-black rounded-full min-w-4 h-4 px-1 flex items-center justify-center">
+              {wishlistCount}
+            </span>
+          )}
+        </div>
+        <span className="text-[10px] font-bold text-rose-500">Wishlist</span>
       </button>
 
       {/* Cart with Badge */}

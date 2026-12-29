@@ -12,12 +12,13 @@ import MobileBottomNav from './components/MobileBottomNav';
 import Home from './pages/Home';
 import MyOrders from './pages/MyOrders';
 import CategoryPage from './pages/CategoryPage';
+import Wishlist from './pages/Wishlist';
 import AdminApp from './pages/admin/AdminApp';
-import { selectAuthToken } from './store/userSlice';
+import { selectAuthToken, selectCurrentUser, selectIsAuthenticated } from './store/userSlice';
 import { useGetProfileQuery } from './store/api/authApi';
 import { useSearchProductsQuery, useGetCategoriesQuery } from './store/api/productApi';
 import { shopApi } from './store/api/shopApi';
-import { setCatalog, setCatalogError, selectAllProducts, selectCatalogStatus } from './store/productsSlice';
+import { setCatalog, setCatalogError, loadWishlist, selectAllProducts, selectCatalogStatus } from './store/productsSlice';
 import { syncCart } from './store/cartSlice';
 
 // Keeps the in-memory catalog (and the saved cart's prices/stock) in step with what the admin publishes.
@@ -51,6 +52,7 @@ function StoreLayout() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/category/:slug" element={<CategoryPage />} />
+          <Route path="/wishlist" element={<Wishlist />} />
           <Route path="/orders" element={<MyOrders />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
@@ -68,6 +70,14 @@ function StoreLayout() {
 function App() {
   const dispatch = useDispatch();
   const token = useSelector(selectAuthToken);
+
+  // Each account keeps its own wishlist; switch lists when someone signs in or out.
+  const isAuthenticated = useSelector(selectIsAuthenticated);
+  const currentUser = useSelector(selectCurrentUser);
+  const wishlistOwner = isAuthenticated ? String(currentUser?.id ?? currentUser?.phone ?? 'guest') : 'guest';
+  useEffect(() => {
+    dispatch(loadWishlist(wishlistOwner));
+  }, [wishlistOwner, dispatch]);
 
   // Load the account (role, addresses) whenever there is a signed-in token.
   useGetProfileQuery(undefined, { skip: !token });

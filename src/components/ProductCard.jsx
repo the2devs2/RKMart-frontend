@@ -15,7 +15,7 @@ const ProductCard = ({ product }) => {
     product.options && product.options.length > 0 ? product.options[0] : product.weight
   );
 
-  const isWishlisted = wishlist.includes(product.id);
+  const isWishlisted = wishlist.includes(String(product.id));
 
   // Price, MRP and stock belong to the selected size/pack.
   const line = cartLineFor(product, selectedOption) || { ...product, stock: 0 };
