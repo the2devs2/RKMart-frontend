@@ -20,6 +20,12 @@ export default {
           900: '#75173e',
           950: '#460821',
         },
+        // Fresh "grocery green", paired with the brand berry. Used for freshness / delivery / trust cues and the footer.
+        rkgreen: {
+          50: '#f1f8f3', 100: '#dcefe2', 200: '#bbdfc7', 300: '#8cc7a1', 400: '#57a778',
+          500: '#358a5a', 600: '#256f47', 700: '#1e593a', 800: '#1a4730', 900: '#163b29', 950: '#0b2218',
+        },
+        cream: { DEFAULT: '#fbf7f0', dark: '#f3ebdd' },
         rkaccent: {
           DEFAULT: '#FF7222',
           hover: '#E55E13',
@@ -28,6 +34,7 @@ export default {
       },
       fontFamily: {
         sans: ['Plus Jakarta Sans', 'Inter', 'system-ui', 'sans-serif'],
+        display: ['Fraunces', 'Georgia', 'serif'],
       },
       boxShadow: {
         'soft': '0 2px 15px -3px rgba(0, 0, 0, 0.07), 0 10px 20px -2px rgba(0, 0, 0, 0.04)',

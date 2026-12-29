@@ -225,8 +225,8 @@ const LoginModal = () => {
                   ? 'Sign In to RK Mart'
                   : 'Create RK Mart Account'}
               </h3>
-              <p className="text-xs text-gray-500 font-medium">
-                {STORE_INFO.name}
+              <p className="text-xs text-rkgreen-700 font-semibold italic">
+                {STORE_INFO.tagline}
               </p>
             </div>
           </div>
@@ -698,7 +698,7 @@ const LoginModal = () => {
               )}
 
               <p className="text-[11px] text-gray-400 text-center mt-4 leading-relaxed">
-                By continuing, you agree to RK Smart Store's Terms of Service and Privacy Policy.
+                By continuing, you agree to RK Mart's Terms of Service and Privacy Policy.
               </p>
             </div>
           )}

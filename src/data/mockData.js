@@ -1,13 +1,14 @@
 // Store Metadata & Assets directly from https://www.rksmartstore.com/
 export const STORE_INFO = {
-  name: "RK Smart Store",
-  tagline: "Buy from your own store RK Mega Mart",
+  name: "RK Mart",
+  tagline: "One Stop, Full Cart...Happy Shopping",
   logo: "https://cdn2.clevup.in/219726/1690126347673_WhatsAppImage20230723at90119PM.jpeg?width=96&height=96&format=png",
   deliveryTime: "30 Mins",
-  phone: "+91 90010 23029",
-  altPhone: "+91 70144 82447",
-  email: "shashankpatodi@gmail.com",
-  defaultAddress: "Shop 12, Main Market, RK Mega Mart",
+  phone: "+91 75664 63026",
+  phoneRaw: "+917566463026",
+  email: "rkmart245@gmail.com",
+  address: "Near Palm Hotel, Shivpuri Road, Sheopur, Madhya Pradesh 476337",
+  defaultAddress: "Near Palm Hotel, Shivpuri Road, Sheopur, Madhya Pradesh 476337",
 };
 
 export const HERO_BANNERS = [

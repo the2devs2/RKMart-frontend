@@ -45,7 +45,7 @@ function useLiveCatalog() {
 function StoreLayout() {
   useLiveCatalog();
   return (
-    <div className="min-h-screen flex flex-col pb-16 md:pb-0 selection:bg-rkmart-700 selection:text-white">
+    <div className="store-theme min-h-screen flex flex-col pb-16 md:pb-0 selection:bg-rkmart-700 selection:text-white">
       <Navbar />
       <main className="flex-1 pb-12">
         <Routes>

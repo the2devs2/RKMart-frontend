@@ -112,24 +112,25 @@ const Navbar = () => {
   };
 
   return (
-    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md shadow-sm border-b border-gray-100">
+    <header className="sticky top-0 z-40 bg-cream/95 backdrop-blur-md shadow-sm border-b border-rkgreen-100/70">
       {/* Top Announcement Bar */}
-      <div className="bg-gradient-to-r from-rkmart-800 via-rkmart-700 to-rkmart-800 text-white text-[11px] sm:text-xs py-1.5 px-3 sm:px-4 font-medium">
+      <div className="bg-gradient-to-r from-rkgreen-900 via-rkgreen-700 to-rkgreen-900 text-white text-[11px] sm:text-xs py-1.5 px-3 sm:px-4 font-medium">
         <div className="max-w-7xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-2">
             <span className="inline-flex items-center gap-1 bg-white/20 px-2 py-0.5 rounded-full text-[11px] font-semibold tracking-wide animate-pulse-subtle">
               <Zap className="w-3 h-3 text-amber-300 fill-amber-300" />
               SUPERFAST
             </span>
-            <span>Delivery within {DELIVERY_MINUTES} minutes of approval</span>
+            <span className="hidden sm:inline">Delivery within {DELIVERY_MINUTES} minutes of approval</span>
+            <span className="sm:hidden italic font-semibold tracking-tight">{STORE_INFO.tagline}</span>
           </div>
 
           <div className="hidden md:flex items-center gap-6 text-xs text-white/90">
             <div className="flex items-center gap-1.5 hover:text-white transition-colors cursor-pointer" onClick={() => dispatch(openLocationModal())}>
               <Clock className="w-3.5 h-3.5 text-amber-300" />
-              <span>Express Store Open (7 AM - 11 PM)</span>
+              <span>Express Store Open (9 AM - 9 PM)</span>
             </div>
-            <a href={`tel:${STORE_INFO.phone}`} className="flex items-center gap-1.5 hover:text-white transition-colors">
+            <a href={`tel:${STORE_INFO.phoneRaw}`} className="flex items-center gap-1.5 hover:text-white transition-colors">
               <PhoneCall className="w-3.5 h-3.5" />
               <span>Support: {STORE_INFO.phone}</span>
             </a>
@@ -151,23 +152,23 @@ const Navbar = () => {
           </button>
 
           <a href="#" className="flex items-center gap-2.5 group">
-            <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-rkmart-50 p-1 flex items-center justify-center border border-rkmart-100 shadow-sm group-hover:scale-105 transition-transform duration-200">
+            <div className="max-[359px]:hidden w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-rkmart-50 p-1 flex items-center justify-center border border-rkmart-100 shadow-sm group-hover:scale-105 transition-transform duration-200">
               <img 
                 src={STORE_INFO.logo} 
-                alt="RK Smart Store" 
+                alt="RK Mart" 
                 className="w-full h-full object-contain rounded-lg"
               />
             </div>
             <div className="flex flex-col">
               <div className="flex items-center gap-1">
-                <span className="text-xl sm:text-2xl font-black tracking-tight text-rkmart-700 leading-none">
+                <span className="font-display text-xl sm:text-2xl font-black tracking-tight text-rkmart-700 leading-none">
                   RK<span className="text-rkaccent">MART</span>
                 </span>
-                <span className="text-[10px] font-bold uppercase tracking-wider bg-rkaccent text-white px-1.5 py-0.5 rounded">
+                <span className="max-[359px]:hidden text-[10px] font-bold uppercase tracking-wider bg-rkaccent text-white px-1.5 py-0.5 rounded">
                   SMART
                 </span>
               </div>
-              <span className="hidden sm:block text-[11px] text-gray-500 font-medium tracking-tight">
+              <span className="hidden lg:block text-[11px] text-rkgreen-700 font-semibold italic tracking-tight">
                 {STORE_INFO.tagline}
               </span>
             </div>
@@ -423,7 +424,7 @@ const Navbar = () => {
       </div>
 
       {/* Secondary Category Navigation Strip */}
-      <nav className="border-t border-gray-100 bg-gray-50/70 overflow-x-auto no-scrollbar">
+      <nav className="border-t border-gray-100 bg-rkgreen-50/60 overflow-x-auto no-scrollbar">
         <div className="max-w-7xl mx-auto px-4 flex items-center gap-1 sm:gap-2 py-2">
           <button
             type="button"
@@ -483,7 +484,7 @@ const Navbar = () => {
 
       {/* Mobile Slide-down Menu Drawer */}
       {mobileMenuOpen && (
-        <div className="md:hidden bg-white border-b border-gray-200 px-4 py-3 animate-slide-down">
+        <div className="md:hidden bg-cream border-b border-gray-200 px-4 py-3 animate-slide-down max-h-[75vh] overflow-y-auto">
           <div className="flex items-center justify-between pb-2 mb-2 border-b border-gray-100">
             <button 
               type="button" 
@@ -519,6 +520,13 @@ const Navbar = () => {
                 <span className="truncate">{cat.name}</span>
               </button>
             ))}
+          </div>
+          <div className="mt-2 pt-3 border-t border-gray-200 space-y-2 text-xs text-gray-700">
+            <a href={`tel:${STORE_INFO.phoneRaw}`} className="flex items-center gap-2 font-bold text-rkgreen-800 py-1">
+              <PhoneCall className="w-4 h-4" /> Call us: {STORE_INFO.phone}
+            </a>
+            <p className="flex items-start gap-2 text-gray-500"><MapPin className="w-4 h-4 flex-shrink-0 mt-0.5" /> {STORE_INFO.address}</p>
+            <p className="italic font-semibold text-rkgreen-700">{STORE_INFO.tagline}</p>
           </div>
         </div>
       )}

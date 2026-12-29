@@ -43,6 +43,7 @@ const DealSection = ({
           <h2 className="text-xl sm:text-2xl font-black text-gray-900 tracking-tight">
             {title}
           </h2>
+          <span className="leaf-rule mt-1.5" />
           {subtitle && (
             <p className="text-xs sm:text-sm text-gray-500 font-medium mt-0.5">
               {subtitle}

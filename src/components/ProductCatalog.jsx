@@ -51,6 +51,7 @@ const ProductCatalog = () => {
               </span>
             )}
           </h2>
+          <span className="leaf-rule mt-1.5 block" />
           {searchQuery && (
             <p className="text-xs sm:text-sm text-gray-500 mt-1">
               Showing search results for "<span className="font-semibold text-gray-800">{searchQuery}</span>"

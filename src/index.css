@@ -25,7 +25,7 @@
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #97134d;
+  background: #358a5a;
 }
 
 .no-scrollbar::-webkit-scrollbar {
@@ -40,15 +40,30 @@
 @layer base {
   body {
     background:
-      radial-gradient(1200px 500px at 85% -10%, rgba(255, 114, 34, 0.06), transparent 60%),
-      radial-gradient(900px 500px at -10% 0%, rgba(151, 19, 77, 0.05), transparent 55%),
-      #faf9f8;
+      radial-gradient(1100px 480px at 90% -8%, rgba(53, 138, 90, 0.10), transparent 60%),
+      radial-gradient(900px 480px at -8% 2%, rgba(151, 19, 77, 0.06), transparent 55%),
+      radial-gradient(800px 400px at 50% 100%, rgba(245, 165, 36, 0.06), transparent 60%),
+      #fbf7f0;
+    background-attachment: fixed;
     -webkit-tap-highlight-color: transparent;
+    overflow-x: hidden;
   }
   h1, h2, h3 { letter-spacing: -0.015em; }
   :focus-visible { outline: 2px solid #cf1d65; outline-offset: 2px; }
   img { image-rendering: auto; }
 }
+
+/* Storefront-only: an elegant serif for headlines (admin keeps the plain UI font). */
+.store-theme h1,
+.store-theme h2 {
+  font-family: 'Fraunces', Georgia, serif;
+  font-optical-sizing: auto;
+  letter-spacing: -0.02em;
+}
+.store-theme h2.font-black, .store-theme h1.font-black { font-weight: 800; }
+
+/* Small leafy underline used under section headings. */
+.leaf-rule { display: inline-block; width: 44px; height: 4px; border-radius: 9999px; background: linear-gradient(90deg, #358a5a, #f5a524); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }

@@ -171,7 +171,7 @@ const QuickViewModal = () => {
 
             {/* Description */}
             <p className="text-xs sm:text-sm text-gray-600 leading-relaxed mb-4">
-              {product.description || "Fresh, authentic and carefully packed grocery item delivered fast directly from RK Mega Mart store."}
+              {product.description || "Fresh, authentic and carefully packed grocery item delivered fast directly from RK Mart."}
             </p>
 
             {/* Options / Pack Size Selector */}

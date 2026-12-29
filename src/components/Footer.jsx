@@ -40,7 +40,7 @@ const Footer = () => {
   };
 
   return (
-    <footer className="bg-gray-900 text-gray-300 pt-12 pb-24 md:pb-12 border-t border-gray-800">
+    <footer className="bg-gradient-to-b from-rkgreen-900 to-rkgreen-950 text-rkgreen-50/80 pt-12 pb-24 md:pb-12 border-t-4 border-rkaccent">
       <div className="max-w-7xl mx-auto px-4">
         {/* Newsletter & App Download Strip */}
         {/* <div className="bg-gradient-to-r from-rkmart-700 to-rose-900 rounded-3xl p-6 sm:p-8 mb-12 shadow-xl flex flex-col lg:flex-row lg:items-center justify-between gap-6">
@@ -76,36 +76,36 @@ const Footer = () => {
         </div> */}
 
         {/* 4-Column Footer Links */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 pb-10 border-b border-gray-800 text-xs">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 pb-10 border-b border-white/10 text-xs">
           {/* Col 1: Brand & Contact */}
           <div className="space-y-4">
             <div className="flex items-center gap-2.5">
               <div className="w-10 h-10 rounded-xl bg-white p-1 flex items-center justify-center">
                 <img 
                   src={STORE_INFO.logo} 
-                  alt="RK Smart Store" 
+                  alt="RK Mart" 
                   className="w-full h-full object-contain rounded-lg"
                 />
               </div>
               <div>
-                <span className="text-lg font-black tracking-tight text-white">
+                <span className="font-display text-lg font-black tracking-tight text-white">
                   RK<span className="text-rkaccent">MART</span>
                 </span>
-                <span className="block text-[11px] text-gray-400 font-medium">
-                  Smart Grocery Store
+                <span className="block text-[11px] text-amber-300 italic font-semibold">
+                  {STORE_INFO.tagline}
                 </span>
               </div>
             </div>
 
-            <p className="text-gray-400 leading-relaxed">
-              Buy from your own store RK Mega Mart. Dedicated to delivering fresh staples, packaged snacks, baby care, and daily home essentials within 30 minutes.
+            <p className="text-rkgreen-100/70 leading-relaxed">
+              Your neighbourhood store in Sheopur, now online. Fresh staples, packaged snacks, baby care and daily home essentials, delivered within 30 minutes.
             </p>
 
-            <div className="space-y-2 pt-1 text-gray-300 font-medium">
+            <div className="space-y-2 pt-1 text-rkgreen-50 font-medium">
               <div className="flex items-center gap-2">
                 <Phone className="w-4 h-4 text-rkaccent flex-shrink-0" />
-                <a href={`tel:${STORE_INFO.phone}`} className="hover:text-white">
-                  {STORE_INFO.phone} / {STORE_INFO.altPhone}
+                <a href={`tel:${STORE_INFO.phoneRaw}`} className="hover:text-white">
+                  {STORE_INFO.phone}
                 </a>
               </div>
               <div className="flex items-center gap-2">
@@ -114,9 +114,13 @@ const Footer = () => {
                   {STORE_INFO.email}
                 </a>
               </div>
+              <div className="flex items-start gap-2">
+                <MapPin className="w-4 h-4 text-rkaccent flex-shrink-0 mt-0.5" />
+                <span>{STORE_INFO.address}</span>
+              </div>
               <div className="flex items-center gap-2">
                 <Clock className="w-4 h-4 text-rkaccent flex-shrink-0" />
-                <span>Store Hours: 7:00 AM – 11:00 PM (All 7 Days)</span>
+                <span>Store Hours: 9:00 AM – 9:00 PM (All 7 Days)</span>
               </div>
             </div>
           </div>
@@ -126,7 +130,7 @@ const Footer = () => {
             <h4 className="text-sm font-bold text-white uppercase tracking-wider mb-4">
               Grocery Categories
             </h4>
-            <ul className="space-y-2 text-gray-400 font-medium">
+            <ul className="space-y-2 text-rkgreen-100/70 font-medium">
               {CATEGORIES.slice(0, 7).map((cat) => (
                 <li key={cat.id}>
                   <button
@@ -146,7 +150,7 @@ const Footer = () => {
             <h4 className="text-sm font-bold text-white uppercase tracking-wider mb-4">
               More Essentials
             </h4>
-            <ul className="space-y-2 text-gray-400 font-medium">
+            <ul className="space-y-2 text-rkgreen-100/70 font-medium">
               {CATEGORIES.slice(7).map((cat) => (
                 <li key={cat.id}>
                   <button
@@ -175,8 +179,8 @@ const Footer = () => {
             <h4 className="text-sm font-bold text-white uppercase tracking-wider mb-4">
               Customer Support
             </h4>
-            <ul className="space-y-2 text-gray-400 font-medium">
-              <li><a href="#" className="hover:text-white">About RK Mega Mart</a></li>
+            <ul className="space-y-2 text-rkgreen-100/70 font-medium">
+              <li><a href="#" className="hover:text-white">About RK Mart</a></li>
               <li><a href="#" className="hover:text-white">Terms & Conditions</a></li>
               <li><a href="#" className="hover:text-white">Privacy Policy</a></li>
               <li><a href="#" className="hover:text-white">Return & Refund Policy</a></li>
@@ -186,21 +190,21 @@ const Footer = () => {
             </ul>
 
             <div className="pt-4">
-              <span className="text-[11px] uppercase tracking-wider text-gray-400 font-bold block mb-2">
+              <span className="text-[11px] uppercase tracking-wider text-rkgreen-100/70 font-bold block mb-2">
                 Payment Methods Supported
               </span>
               <div className="flex flex-wrap gap-1.5 text-[10px] font-bold text-gray-300">
-                <span className="bg-gray-800 px-2 py-1 rounded border border-gray-700">Cash on Delivery</span>
+                <span className="bg-white/10 px-2 py-1 rounded border border-white/15">Cash on Delivery</span>
               </div>
             </div>
           </div>
         </div>
 
         {/* Bottom Copyright */}
-        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between text-xs text-gray-400 gap-3">
-          <p>© 2026 RK Smart Store (RK Mega Mart). All rights reserved.</p>
+        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between text-xs text-rkgreen-100/70 gap-3">
+          <p>© 2026 RK Mart, Sheopur. All rights reserved.</p>
           <div className="flex items-center gap-1">
-            <span>Built with React + Tailwind CSS</span>
+            <span className="italic text-amber-300/90">{STORE_INFO.tagline}</span>
           </div>
         </div>
       </div>
