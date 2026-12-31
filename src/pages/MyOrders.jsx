@@ -41,7 +41,7 @@ function OrderCard({ order }) {
 
       {order.status === 'rejected' && (
         <p className="mt-3 text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-100 rounded-xl px-3 py-2">
-          The store could not accept this order{order.admin_note ? `: ${order.admin_note}` : '.'} Nothing was charged.
+          The store could not accept this order{order.admin_note ? `: ${order.admin_note}` : '.'}.
         </p>
       )}
 
