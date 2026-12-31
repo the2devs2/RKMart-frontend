@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { 
@@ -63,6 +63,19 @@ const Navbar = () => {
 
   const [isSearchFocused, setIsSearchFocused] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreRef = useRef(null);
+
+  // Close the "More Categories" menu on an outside click, Escape, or when the page changes.
+  useEffect(() => {
+    if (!moreOpen) return undefined;
+    const onDown = (e) => { if (moreRef.current && !moreRef.current.contains(e.target)) setMoreOpen(false); };
+    const onKey = (e) => { if (e.key === 'Escape') setMoreOpen(false); };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey); };
+  }, [moreOpen]);
+  useEffect(() => { setMoreOpen(false); }, [pathname]);
   const [debouncedQuery, setDebouncedQuery] = useState('');
 
   // Debounce search query for live API suggestions dropdown
@@ -424,62 +437,77 @@ const Navbar = () => {
         </div>
       </div>
 
-      {/* Secondary Category Navigation Strip */}
-      <nav className="border-t border-gray-100 bg-rkgreen-50/60 overflow-x-auto no-scrollbar">
-        <div className="max-w-7xl mx-auto px-4 flex items-center gap-1 sm:gap-2 py-2">
-          <button
-            type="button"
-            onClick={() => handleCategoryClick('all')}
-            className={`px-3 py-1.5 text-xs font-semibold rounded-lg whitespace-nowrap transition-all ${
-              pathname === '/' && !searchQuery
-                ? 'bg-rkmart-700 text-white shadow-sm'
-                : 'text-gray-700 hover:bg-white hover:text-rkmart-700'
-            }`}
-          >
-            All Products
-          </button>
-
-          {CATEGORIES.slice(0, 8).map((cat) => {
-            const isActive = activeCategoryId === cat.slug;
-            return (
-              <button
-                key={cat.id}
-                type="button"
-                onClick={() => handleCategoryClick(cat)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg whitespace-nowrap transition-all ${
-                  isActive
-                    ? 'bg-rkmart-700 text-white shadow-sm'
-                    : 'text-gray-700 hover:bg-white hover:text-rkmart-700'
-                }`}
-              >
-                <img src={cat.icon} alt="" className="w-4 h-4 object-contain rounded-full" />
-                <span>{cat.name}</span>
-              </button>
-            );
-          })}
-
-          <div className="relative group ml-auto">
+      {/* Secondary Category Navigation Strip.
+          The scrolling part is a separate box from the "More Categories" menu: a scrolling box clips anything
+          that drops out of it, which is why the menu used to be hidden. */}
+      <nav className="relative border-t border-gray-100 bg-rkgreen-50/60">
+        <div className="max-w-7xl mx-auto px-4 flex items-center gap-2">
+          <div className="flex-1 min-w-0 overflow-x-auto no-scrollbar flex items-center gap-1 sm:gap-2 py-2">
             <button
               type="button"
-              className="flex items-center gap-1 text-xs font-semibold text-gray-700 hover:text-rkmart-700 py-1.5 px-2.5 rounded-lg hover:bg-white whitespace-nowrap"
+              onClick={() => handleCategoryClick('all')}
+              className={`px-3 py-1.5 text-xs font-semibold rounded-lg whitespace-nowrap transition-all ${
+                pathname === '/' && !searchQuery
+                  ? 'bg-rkmart-700 text-white shadow-sm'
+                  : 'text-gray-700 hover:bg-white hover:text-rkmart-700'
+              }`}
             >
-              <span>More Categories</span>
-              <ChevronDown className="w-3.5 h-3.5" />
+              All Products
             </button>
-            <div className="absolute right-0 top-full mt-1 w-56 bg-white rounded-xl shadow-xl border border-gray-100 py-2 hidden group-hover:block z-50 animate-slide-down">
-              {CATEGORIES.slice(8).map((cat) => (
+
+            {CATEGORIES.slice(0, 8).map((cat) => {
+              const isActive = activeCategoryId === cat.slug;
+              return (
                 <button
                   key={cat.id}
                   type="button"
                   onClick={() => handleCategoryClick(cat)}
-                  className="w-full flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-gray-700 hover:bg-rkmart-50 hover:text-rkmart-700 text-left"
+                  className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg whitespace-nowrap transition-all ${
+                    isActive
+                      ? 'bg-rkmart-700 text-white shadow-sm'
+                      : 'text-gray-700 hover:bg-white hover:text-rkmart-700'
+                  }`}
                 >
-                  <img src={cat.icon} alt="" className="w-4 h-4 object-contain" />
+                  <img src={cat.icon} alt="" className="w-4 h-4 object-contain rounded-full" />
                   <span>{cat.name}</span>
                 </button>
-              ))}
-            </div>
+              );
+            })}
           </div>
+
+          {CATEGORIES.length > 0 && (
+            <div ref={moreRef} className="relative flex-shrink-0 py-2">
+              <button
+                type="button"
+                onClick={() => setMoreOpen((open) => !open)}
+                aria-haspopup="true"
+                aria-expanded={moreOpen}
+                className={`flex items-center gap-1 text-xs font-semibold py-1.5 px-2.5 rounded-lg whitespace-nowrap transition-colors ${
+                  moreOpen ? 'bg-white text-rkmart-700 shadow-sm' : 'text-gray-700 hover:text-rkmart-700 hover:bg-white'
+                }`}
+              >
+                <span>More Categories</span>
+                <ChevronDown className={`w-3.5 h-3.5 transition-transform ${moreOpen ? 'rotate-180' : ''}`} />
+              </button>
+              {moreOpen && (
+                <div className="absolute right-0 top-full mt-0.5 w-60 max-h-[65vh] overflow-y-auto bg-white rounded-xl shadow-2xl border border-gray-100 py-2 z-50 animate-slide-down">
+                  {CATEGORIES.map((cat) => (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => { setMoreOpen(false); handleCategoryClick(cat); }}
+                      className={`w-full flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-left hover:bg-rkmart-50 hover:text-rkmart-700 ${
+                        activeCategoryId === cat.slug ? 'text-rkmart-700 bg-rkmart-50/60 font-bold' : 'text-gray-700'
+                      }`}
+                    >
+                      <img src={cat.icon} alt="" className="w-4 h-4 object-contain" />
+                      <span>{cat.name}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </nav>
 
