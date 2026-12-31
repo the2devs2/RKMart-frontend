@@ -1,7 +1,10 @@
 import React from 'react';
-import { Zap, Tag, ShieldCheck, RefreshCw } from 'lucide-react';
+import { useSelector } from 'react-redux';
+import { Zap, Tag, Truck, RefreshCw } from 'lucide-react';
+import { selectFreeDeliveryThreshold } from '../store/cartSlice';
 
 const QuickFeatures = () => {
+  const freeDeliveryThreshold = useSelector(selectFreeDeliveryThreshold);
   const features = [
     {
       icon: Zap,
@@ -18,10 +21,10 @@ const QuickFeatures = () => {
       bg: "bg-rose-50",
     },
     {
-      icon: ShieldCheck,
-      title: "100% Genuine Quality",
-      desc: "Directly sourced from trusted brands",
-      color: "text-emerald-500",
+      icon: Truck,
+      title: "Free Delivery",
+      desc: `On all orders of ₹${freeDeliveryThreshold} & above`,
+      color: "text-emerald-600",
       bg: "bg-emerald-50",
     },
     {

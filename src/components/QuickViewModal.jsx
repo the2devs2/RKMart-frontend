@@ -124,10 +124,10 @@ const QuickViewModal = () => {
           />
 
           <div className="flex items-center gap-4 text-xs text-gray-500 font-medium">
-            <span className="flex items-center gap-1">
+            {/* <span className="flex items-center gap-1">
               <ShieldCheck className="w-4 h-4 text-emerald-600" />
               100% Genuine
-            </span>
+            </span> */}
             <span className="flex items-center gap-1">
               <Clock className="w-4 h-4 text-blue-600" />
               Delivery in {DELIVERY_MINUTES} mins
