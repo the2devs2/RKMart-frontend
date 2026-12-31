@@ -1,11 +1,11 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Plus, Pencil, Trash2, X, FileSpreadsheet, Loader2, Upload, Download, CheckCircle2, AlertTriangle, Images } from 'lucide-react';
 import { useGetCategoriesQuery, productApi } from '../../store/api/productApi';
 import { shopApi, useGetAdminProductsQuery, useSaveProductMutation, useDeleteProductMutation, apiErrorMessage } from '../../store/api/shopApi';
 import { showToast } from '../../store/uiSlice';
 import { PLACEHOLDER_IMAGE, formatINR } from '../../utils/catalog';
-import { Button, Field, Modal, Spinner, Empty, ImageUpload, inputClass } from './ui';
+import { Button, Field, Modal, Spinner, Empty, ImageUpload, Pagination, inputClass } from './ui';
 
 const blankVariant = () => ({ variant_name: '', price: '', mrp: '', stock_quantity: '0' });
 
@@ -364,6 +364,18 @@ export default function AdminProducts() {
     [products, q, categoryFilter]
   );
 
+  // Pagination (the full list is already in memory, so paging happens here).
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
+  const pages = Math.max(1, Math.ceil(shown.length / limit));
+  const currentPage = Math.min(page, pages); // e.g. after deleting the last product on the last page
+  const paged = useMemo(() => shown.slice((currentPage - 1) * limit, currentPage * limit), [shown, currentPage, limit]);
+  useEffect(() => { setPage(1); }, [q, categoryFilter, limit]);
+  const changePage = (n) => {
+    setPage(n);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const handleDelete = async (p) => {
     if (!window.confirm(`Permanently delete "${p.name}"? Past orders keep their history. To just hide it from the store, edit it and untick "Visible in store" instead.`)) return;
     try {
@@ -399,7 +411,7 @@ export default function AdminProducts() {
         <>
           {/* Phones & small tablets: one card per product */}
           <div className="md:hidden space-y-3">
-            {shown.map((p) => (
+            {paged.map((p) => (
               <div key={p.id} className={`bg-white rounded-2xl border border-gray-100 p-3.5 ${p.is_active ? '' : 'opacity-60'}`}>
                 <div className="flex items-start gap-3">
                   <img src={p.image || PLACEHOLDER_IMAGE} alt="" className="w-16 h-16 object-contain rounded-xl bg-gray-50 border flex-shrink-0" onError={(e) => { e.currentTarget.src = PLACEHOLDER_IMAGE; }} />
@@ -437,7 +449,7 @@ export default function AdminProducts() {
               <tr><th className="text-left p-3">Product</th><th className="text-left p-3">Category</th><th className="text-left p-3">Sizes · price · stock</th><th className="text-left p-3">Status</th><th className="p-3" /></tr>
             </thead>
             <tbody className="divide-y divide-gray-50">
-              {shown.map((p) => (
+              {paged.map((p) => (
                 <tr key={p.id} className={p.is_active ? '' : 'bg-gray-50/70 text-gray-400'}>
                   <td className="p-3">
                     <div className="flex items-center gap-3">
@@ -469,6 +481,7 @@ export default function AdminProducts() {
             </tbody>
           </table>
         </div>
+        <Pagination page={currentPage} pages={pages} total={shown.length} limit={limit} onPage={changePage} onLimit={setLimit} sizes={[10, 25, 50, 100]} noun="products" />
         </>
       )}
       {library && <ImageLibraryModal token={token} onClose={() => setLibrary(false)} />}

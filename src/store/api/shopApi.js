@@ -44,10 +44,12 @@ export const shopApi = createApi({
       /* ----- admin: orders ----- */
       getAdminStats: builder.query({ query: () => '/admin/stats', providesTags: ['Stats'] }),
       getAdminOrders: builder.query({
-        query: ({ status, q } = {}) => {
+        query: ({ status, q, page, limit } = {}) => {
           const params = new URLSearchParams();
           if (status) params.set('status', status);
           if (q) params.set('q', q);
+          if (page) params.set('page', page);
+          if (limit) params.set('limit', limit);
           const qs = params.toString();
           return `/admin/orders${qs ? `?${qs}` : ''}`;
         },

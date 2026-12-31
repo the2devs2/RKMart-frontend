@@ -1,11 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useDispatch } from 'react-redux';
 import { Phone, MapPin } from 'lucide-react';
 import { useGetAdminOrdersQuery, useUpdateOrderStatusMutation, apiErrorMessage } from '../../store/api/shopApi';
 import { showToast } from '../../store/uiSlice';
 import { EtaCountdown } from '../../components/OrderTracker';
 import { ORDER_STATUS, formatINR, formatDateTime } from '../../utils/catalog';
-import { Button, Spinner, Empty, inputClass } from './ui';
+import { Button, Spinner, Empty, Pagination, inputClass } from './ui';
 
 const FILTERS = [
   ['', 'All'],
@@ -93,7 +93,25 @@ function OrderRow({ order }) {
 export default function AdminOrders() {
   const [status, setStatus] = useState('pending');
   const [q, setQ] = useState('');
-  const { data: orders = [], isLoading } = useGetAdminOrdersQuery({ status, q: q.trim() }, { pollingInterval: 8000 });
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
+  const { data, currentData, isLoading, isFetching } = useGetAdminOrdersQuery(
+    { status, q: q.trim(), page, limit },
+    { pollingInterval: 8000, refetchOnMountOrArgChange: true }
+  );
+  const orders = data?.orders || [];
+  const counts = data?.counts || {};
+
+  // A new filter or search starts again from page 1.
+  useEffect(() => { setPage(1); }, [status, q, limit]);
+  // If orders moved on (e.g. the last one on this page was approved) the server returns the last valid page; follow it.
+  // (currentData is only the answer for the page just asked for, so a slow reply for the previous page cannot undo a click.)
+  useEffect(() => { if (currentData && currentData.page !== page) setPage(currentData.page); }, [currentData, page]);
+
+  const changePage = (n) => {
+    setPage(n);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   return (
     <div className="space-y-4">
@@ -102,18 +120,26 @@ export default function AdminOrders() {
         <input className={`${inputClass} max-w-xs`} placeholder="Search order #, phone or name" value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
       <div className="flex gap-1.5 overflow-x-auto pb-1">
-        {FILTERS.map(([value, label]) => (
-          <button
-            key={value}
-            type="button"
-            onClick={() => setStatus(value)}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap border ${status === value ? 'bg-gray-900 text-white border-gray-900' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'}`}
-          >
-            {label}
-          </button>
-        ))}
+        {FILTERS.map(([value, label]) => {
+          const n = counts[value || 'all'];
+          return (
+            <button
+              key={value}
+              type="button"
+              onClick={() => setStatus(value)}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap border ${status === value ? 'bg-gray-900 text-white border-gray-900' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'}`}
+            >
+              {label}{n !== undefined && <span className={`ml-1.5 ${status === value ? 'text-white/70' : 'text-gray-400'}`}>{n}</span>}
+            </button>
+          );
+        })}
       </div>
-      {isLoading ? <Spinner /> : orders.length === 0 ? <Empty>No orders here.</Empty> : orders.map((o) => <OrderRow key={o.id} order={o} />)}
+      {isLoading ? <Spinner /> : orders.length === 0 ? <Empty>No orders here.</Empty> : (
+        <div className={`space-y-4 transition-opacity ${isFetching && data?.page !== page ? 'opacity-60' : ''}`}>
+          {orders.map((o) => <OrderRow key={o.id} order={o} />)}
+        </div>
+      )}
+      {data && <Pagination page={data.page} pages={data.pages} total={data.total} limit={limit} onPage={changePage} onLimit={setLimit} noun="orders" />}
     </div>
   );
 }

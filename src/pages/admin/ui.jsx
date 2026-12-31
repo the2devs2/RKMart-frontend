@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, ImagePlus, Trash2, Loader2 } from 'lucide-react';
+import { X, ImagePlus, Trash2, Loader2, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useUploadImageMutation, apiErrorMessage } from '../../store/api/shopApi';
 import { PLACEHOLDER_IMAGE } from '../../utils/catalog';
 
@@ -112,5 +112,57 @@ export function ImageUpload({ value, onChange, label = 'Image' }) {
         </div>
       </div>
     </div>
+  );
+}
+
+// Numbers to show in the pager: 1 … 4 5 [6] 7 8 … 20
+function pageWindow(page, pages) {
+  if (pages <= 7) return Array.from({ length: pages }, (_, i) => i + 1);
+  const out = [1];
+  const from = Math.max(2, page - 1);
+  const to = Math.min(pages - 1, page + 1);
+  if (from > 2) out.push('...');
+  for (let i = from; i <= to; i += 1) out.push(i);
+  if (to < pages - 1) out.push('...');
+  out.push(pages);
+  return out;
+}
+
+// Page controls: "Showing 11-20 of 57", previous/next, page numbers and a page-size picker.
+export function Pagination({ page, pages, total, limit, onPage, onLimit, sizes = [10, 20, 50], noun = 'items' }) {
+  if (total === 0) return null;
+  const first = (page - 1) * limit + 1;
+  const last = Math.min(total, page * limit);
+  const btn = 'min-w-9 h-9 px-2 inline-flex items-center justify-center rounded-lg text-xs font-bold border transition-colors';
+  return (
+    <nav aria-label="Pagination" className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
+      <p className="text-xs text-gray-500">
+        Showing <b className="text-gray-800">{first}-{last}</b> of <b className="text-gray-800">{total}</b> {noun}
+      </p>
+      <div className="flex items-center gap-1.5 flex-wrap justify-center">
+        <button type="button" aria-label="Previous page" disabled={page <= 1} onClick={() => onPage(page - 1)} className={`${btn} bg-white border-gray-200 text-gray-700 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed`}>
+          <ChevronLeft className="w-4 h-4" />
+        </button>
+        {/* Phones: a compact "Page 2 of 6"; larger screens: numbered buttons */}
+        <span className="sm:hidden text-xs font-bold text-gray-700 px-2">Page {page} of {pages}</span>
+        <div className="hidden sm:flex items-center gap-1.5">
+          {pageWindow(page, pages).map((n, i) => n === '...' ? (
+            <span key={`gap-${i}`} className="px-1 text-gray-400">…</span>
+          ) : (
+            <button key={n} type="button" aria-current={n === page ? 'page' : undefined} onClick={() => onPage(n)} className={`${btn} ${n === page ? 'bg-gray-900 border-gray-900 text-white' : 'bg-white border-gray-200 text-gray-700 hover:bg-gray-50'}`}>
+              {n}
+            </button>
+          ))}
+        </div>
+        <button type="button" aria-label="Next page" disabled={page >= pages} onClick={() => onPage(page + 1)} className={`${btn} bg-white border-gray-200 text-gray-700 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed`}>
+          <ChevronRight className="w-4 h-4" />
+        </button>
+        {onLimit && (
+          <select aria-label="Items per page" value={limit} onChange={(e) => onLimit(Number(e.target.value))} className="h-9 ml-1 px-2 text-xs font-bold border border-gray-200 rounded-lg bg-white text-gray-700">
+            {sizes.map((s) => <option key={s} value={s}>{s} / page</option>)}
+          </select>
+        )}
+      </div>
+    </nav>
   );
 }
