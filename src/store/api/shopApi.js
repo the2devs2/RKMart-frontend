@@ -109,6 +109,11 @@ export const shopApi = createApi({
         invalidatesTags: ['Offers', 'ActiveOffer'],
       }),
 
+      // Removes a just-uploaded photo that was replaced or abandoned. The server keeps it if any product/category uses it.
+      cleanupImage: builder.mutation({
+        query: (url) => ({ url: '/admin/images/cleanup', method: 'POST', body: { url } }),
+      }),
+
       /* ----- admin: customers ----- */
       getCustomers: builder.query({ query: () => '/admin/users', providesTags: ['Customers'] }),
     };
@@ -133,6 +138,7 @@ export const {
   useSaveOfferMutation,
   useDeleteOfferMutation,
   useUploadImageMutation,
+  useCleanupImageMutation,
 } = shopApi;
 
 export const apiErrorMessage = (error, fallback = 'Something went wrong. Please try again.') =>

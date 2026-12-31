@@ -248,6 +248,7 @@ function ImageLibraryModal({ token, onClose }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState(null); // { type, text }
   const [q, setQ] = useState('');
+  const [unusedOnly, setUnusedOnly] = useState(false);
 
   const load = React.useCallback(async () => {
     try {
@@ -284,21 +285,47 @@ function ImageLibraryModal({ token, onClose }) {
     } finally { setBusy(false); }
   };
 
+  const refreshShop = () => {
+    dispatch(productApi.util.invalidateTags(['Search', 'Product', 'Category']));
+    dispatch(shopApi.util.invalidateTags(['AdminProducts']));
+  };
+
   const remove = async (f) => {
-    if (!window.confirm(`Delete "${f.name}" from the server? Any product using this image will show a placeholder until you give it a new one.`)) return;
+    const note = f.used_by > 0
+      ? `It is currently used by ${f.used_by} product/category item(s), which will lose their photo.`
+      : 'No product uses it.';
+    if (!window.confirm(`Permanently delete "${f.name}" from the server? ${note}`)) return;
     try {
-      const res = await fetch(`${API_BASE}/admin/images/${encodeURIComponent(f.name)}`, { method: 'DELETE', headers: authHeader(token) });
+      const res = await fetch(`${API_BASE}/admin/images?url=${encodeURIComponent(f.url)}`, { method: 'DELETE', headers: authHeader(token) });
       if (!res.ok) throw new Error((await res.json().catch(() => ({}))).message || 'Delete failed');
       await load();
+      refreshShop();
     } catch (err) { setMessage({ type: 'error', text: err.message }); }
   };
 
-  const shown = (files || []).filter((f) => f.name.toLowerCase().includes(q.trim().toLowerCase()));
+  const unused = (files || []).filter((f) => f.used_by === 0);
+  const unusedBytes = unused.reduce((n, f) => n + f.size, 0);
+  const totalBytes = (files || []).reduce((n, f) => n + f.size, 0);
+  const fmtSize = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
+
+  const removeUnused = async () => {
+    if (!window.confirm(`Delete ${unused.length} unused image(s) (${fmtSize(unusedBytes)})? Images used by a product or category are not touched.`)) return;
+    setBusy(true); setMessage(null);
+    try {
+      const res = await fetch(`${API_BASE}/admin/images/unused`, { method: 'DELETE', headers: authHeader(token) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || 'Clean-up failed');
+      setMessage({ type: 'success', text: `Deleted ${data.removed} unused image(s), freed ${fmtSize(data.bytes)}.` });
+      await load();
+    } catch (err) { setMessage({ type: 'error', text: err.message }); } finally { setBusy(false); }
+  };
+
+  const shown = (files || []).filter((f) => f.name.toLowerCase().includes(q.trim().toLowerCase()) && (!unusedOnly || f.used_by === 0));
 
   return (
     <Modal title="Image library" onClose={onClose} wide>
       <div className="space-y-4">
-        <p className="text-sm text-gray-600">Upload your product photos here once. In the Excel import sheet, type a photo's exact file name (for example <b>atta-5kg.jpg</b>) in the <b>Image File Name</b> column.</p>
+        <p className="text-sm text-gray-600">Every product and category photo you upload is stored here. Photos are deleted automatically when a product's photo is replaced or removed, or the product is deleted, as long as nothing else uses them. Upload photos here once to use them in the Excel import. In the Excel import sheet, type a photo's exact file name (for example <b>atta-5kg.jpg</b>) in the <b>Image File Name</b> column.</p>
         <div className="flex flex-wrap gap-2 items-center">
           <input ref={inputRef} type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif" className="hidden" onChange={upload} />
           <Button onClick={() => inputRef.current?.click()} disabled={busy}>
@@ -309,12 +336,23 @@ function ImageLibraryModal({ token, onClose }) {
         {message && <p className={`text-xs font-semibold rounded-lg px-3 py-2 border ${message.type === 'success' ? 'text-emerald-800 bg-emerald-50 border-emerald-200' : 'text-rose-700 bg-rose-50 border-rose-100'}`}>{message.text}</p>}
         {files === null ? <Spinner /> : files.length === 0 ? <Empty>No images on the server yet.</Empty> : (
           <>
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <span className="text-gray-600"><b>{files.length}</b> image(s), <b>{fmtSize(totalBytes)}</b> on the server</span>
+              <span className={`font-bold px-2 py-0.5 rounded-full ${unused.length ? 'bg-amber-50 text-amber-800 border border-amber-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}`}>
+                {unused.length ? `${unused.length} unused (${fmtSize(unusedBytes)})` : 'No unused images'}
+              </span>
+              <label className="flex items-center gap-1.5 text-gray-600 font-semibold cursor-pointer">
+                <input type="checkbox" checked={unusedOnly} onChange={(e) => setUnusedOnly(e.target.checked)} className="w-3.5 h-3.5 accent-rkmart-700" /> Show unused only
+              </label>
+              {unused.length > 0 && <Button variant="danger" disabled={busy} onClick={removeUnused} className="ml-auto"><Trash2 className="w-3.5 h-3.5" /> Delete {unused.length} unused</Button>}
+            </div>
             <input className={inputClass} placeholder={`Search ${files.length} image(s) by file name`} value={q} onChange={(e) => setQ(e.target.value)} />
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 max-h-[50vh] overflow-y-auto pr-1">
               {shown.map((f) => (
-                <div key={f.name} className="border border-gray-100 rounded-xl overflow-hidden bg-white group relative">
+                <div key={f.url} className="border border-gray-100 rounded-xl overflow-hidden bg-white group relative">
                   <img src={`${f.url}?v=${new Date(f.modified).getTime()}`} alt={f.name} loading="lazy" className="w-full h-24 object-contain bg-gray-50" onError={(e) => { e.currentTarget.src = PLACEHOLDER_IMAGE; }} />
-                  <p className="text-[11px] font-semibold text-gray-700 px-2 py-1.5 break-all select-all" title="Click to select, then copy">{f.name}</p>
+                  <p className="text-[11px] font-semibold text-gray-700 px-2 pt-1.5 break-all select-all" title="Click to select, then copy">{f.name}</p>
+                  <p className={`text-[10px] font-bold px-2 pb-1.5 ${f.used_by ? 'text-emerald-600' : 'text-amber-600'}`}>{f.used_by ? `In use (${f.used_by})` : 'Unused'} · {fmtSize(f.size)}</p>
                   <button type="button" onClick={() => remove(f)} className="absolute top-1 right-1 p-1.5 bg-white/90 rounded-lg text-rose-500 hover:bg-rose-50 shadow" title="Delete"><Trash2 className="w-3.5 h-3.5" /></button>
                 </div>
               ))}

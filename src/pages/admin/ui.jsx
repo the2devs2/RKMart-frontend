@@ -1,6 +1,6 @@
 import React from 'react';
 import { X, ImagePlus, Trash2, Loader2, ChevronLeft, ChevronRight } from 'lucide-react';
-import { useUploadImageMutation, apiErrorMessage } from '../../store/api/shopApi';
+import { useUploadImageMutation, useCleanupImageMutation, apiErrorMessage } from '../../store/api/shopApi';
 import { PLACEHOLDER_IMAGE } from '../../utils/catalog';
 
 export const inputClass =
@@ -63,8 +63,24 @@ const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 // "Browse from computer" picker: uploads the chosen file and hands back its URL via onChange.
 export function ImageUpload({ value, onChange, label = 'Image' }) {
   const [upload, { isLoading }] = useUploadImageMutation();
+  const [cleanup] = useCleanupImageMutation();
   const [error, setError] = React.useState('');
   const inputRef = React.useRef(null);
+
+  // Photos uploaded during this edit. If one is replaced, removed, or the form is closed without saving,
+  // it is deleted from the server again (the server refuses if a saved product still uses it), so nothing is left orphaned.
+  const sessionUploads = React.useRef(new Set());
+  const cleanupRef = React.useRef(cleanup);
+  cleanupRef.current = cleanup;
+  const discard = (url) => {
+    if (!url || !sessionUploads.current.has(url)) return;
+    sessionUploads.current.delete(url);
+    cleanupRef.current(url).unwrap().catch(() => {});
+  };
+  React.useEffect(() => () => {
+    [...sessionUploads.current].forEach((url) => cleanupRef.current(url).unwrap().catch(() => {}));
+    sessionUploads.current.clear();
+  }, []);
 
   const handleFile = async (e) => {
     const file = e.target.files?.[0];
@@ -75,6 +91,8 @@ export function ImageUpload({ value, onChange, label = 'Image' }) {
     if (file.size > 5 * 1024 * 1024) return setError('That image is larger than 5 MB. Please choose a smaller one.');
     try {
       const result = await upload(file).unwrap();
+      discard(value); // the photo we are replacing, if it was uploaded in this same edit
+      sessionUploads.current.add(result.url);
       onChange(result.url);
     } catch (err) {
       setError(apiErrorMessage(err, 'Upload failed. Please try again.'));
@@ -104,7 +122,7 @@ export function ImageUpload({ value, onChange, label = 'Image' }) {
               <ImagePlus className="w-4 h-4" /> {value ? 'Change image' : 'Choose image'}
             </Button>
             {value && !isLoading && (
-              <Button variant="danger" onClick={() => onChange('')}><Trash2 className="w-3.5 h-3.5" /> Remove</Button>
+              <Button variant="danger" onClick={() => { discard(value); onChange(''); }}><Trash2 className="w-3.5 h-3.5" /> Remove</Button>
             )}
           </div>
           <p className="text-[11px] text-gray-400">Browse from your computer. JPG, PNG, WEBP or GIF, up to 5 MB.</p>
