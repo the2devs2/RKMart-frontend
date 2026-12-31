@@ -96,6 +96,7 @@ const QuickViewModal = () => {
         <button
           type="button"
           onClick={() => dispatch(closeQuickView())}
+          aria-label="Close"
           className="absolute top-4 right-4 z-20 p-2 text-gray-400 hover:text-gray-700 bg-white/80 hover:bg-white rounded-full shadow-sm"
         >
           <X className="w-5 h-5" />
@@ -138,13 +139,14 @@ const QuickViewModal = () => {
         <div className="w-full md:w-1/2 p-6 flex flex-col justify-between overflow-y-auto">
           <div>
             {/* Category & Wishlist */}
-            <div className="flex items-center justify-between mb-2">
+            <div className="flex items-center justify-between gap-2 mb-2 md:pr-12">
               <span className="text-xs font-bold text-rkmart-700 uppercase tracking-wider">
                 {product.category}
               </span>
               <button
                 type="button"
                 onClick={handleToggleWishlist}
+                aria-label={isWishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
                 className="p-1.5 rounded-full hover:bg-gray-100 text-gray-400 hover:text-rose-500 transition-colors"
               >
                 <Heart className={`w-5 h-5 ${isWishlisted ? 'fill-rose-500 text-rose-500' : ''}`} />
