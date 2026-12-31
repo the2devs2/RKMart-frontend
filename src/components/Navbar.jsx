@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { 
   Search, 
@@ -164,7 +164,17 @@ const Navbar = () => {
             <Menu className="w-6 h-6" />
           </button>
 
-          <a href="#" className="flex items-center gap-2.5 group">
+          <Link
+            to="/"
+            aria-label="RK Mart - go to the home page"
+            onClick={() => {
+              // Back to a clean home page: no leftover search, menu closed, scrolled to the top.
+              dispatch(setSearchQuery(''));
+              setMobileMenuOpen(false);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            className="flex items-center gap-2.5 group"
+          >
             <div className="max-[359px]:hidden w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-rkmart-50 p-1 flex items-center justify-center border border-rkmart-100 shadow-sm group-hover:scale-105 transition-transform duration-200">
               <img 
                 src={STORE_INFO.logo} 
@@ -185,7 +195,7 @@ const Navbar = () => {
                 {STORE_INFO.tagline}
               </span>
             </div>
-          </a>
+          </Link>
         </div>
 
         {/* Delivery Location Trigger */}

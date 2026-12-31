@@ -79,7 +79,7 @@ const Footer = () => {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 pb-10 border-b border-white/10 text-xs">
           {/* Col 1: Brand & Contact */}
           <div className="space-y-4">
-            <div className="flex items-center gap-2.5">
+            <Link to="/" aria-label="RK Mart - go to the home page" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} className="flex items-center gap-2.5 w-fit">
               <div className="w-10 h-10 rounded-xl bg-white p-1 flex items-center justify-center">
                 <img 
                   src={STORE_INFO.logo} 
@@ -95,7 +95,7 @@ const Footer = () => {
                   {STORE_INFO.tagline}
                 </span>
               </div>
-            </div>
+            </Link>
 
             <p className="text-rkgreen-100/70 leading-relaxed">
               Your neighbourhood store in Sheopur, now online. Fresh staples, packaged snacks, baby care and daily home essentials, delivered within 30 minutes.
