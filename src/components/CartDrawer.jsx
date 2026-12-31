@@ -30,7 +30,8 @@ import {
   removeFromCart, 
   clearCart, 
   applyCoupon, 
-  removeCoupon 
+  removeCoupon,
+  COUPONS_ENABLED 
 } from '../store/cartSlice';
 import { selectActiveAddress, selectIsAuthenticated, selectCurrentUser } from '../store/userSlice';
 import { selectIsCartOpen, closeCart, openLocationModal, openLoginModal, showToast } from '../store/uiSlice';
@@ -110,7 +111,7 @@ const CartDrawer = () => {
       const result = await placeOrder({
         shipping_address: `${address} | Phone: ${currentUser.phone}`,
         items: items.map((item) => ({ variant_id: item.variantId, quantity: item.quantity })),
-        coupon_code: coupon?.code,
+        coupon_code: COUPONS_ENABLED ? coupon?.code : undefined,
       }).unwrap();
       dispatch(clearCart());
       setPlaced(result);
@@ -287,7 +288,9 @@ const CartDrawer = () => {
                     ))}
                   </div>
 
-                  {/* Coupon section */}
+                  {/* Coupon section (hidden while coupons are switched off) */}
+                  {COUPONS_ENABLED && (
+                    <>
                   <div className="pt-2">
                     <div className="p-3 bg-white rounded-2xl border border-dashed border-gray-200 space-y-2">
                       <div className="flex items-center gap-2 text-xs font-bold text-gray-800">
@@ -348,6 +351,8 @@ const CartDrawer = () => {
                       )}
                     </div>
                   </div>
+                    </>
+                  )}
 
                   {/* Free delivery progress */}
                   <div className={`px-3.5 py-2.5 rounded-2xl border text-xs font-semibold ${subtotal >= freeDeliveryThreshold ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-amber-50 border-amber-200 text-amber-900'}`}>
@@ -376,7 +381,7 @@ const CartDrawer = () => {
                       <span>Product Discount</span>
                       <span className="font-bold text-emerald-600">-₹{mrpTotal - subtotal}</span>
                     </div>
-                    {coupon && (
+                    {COUPONS_ENABLED && coupon && (
                       <div className="flex justify-between text-emerald-700 font-bold">
                         <span>Coupon Savings ({coupon.code})</span>
                         <span>-₹{coupon.discount}</span>

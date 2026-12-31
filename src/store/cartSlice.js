@@ -18,6 +18,9 @@ const persist = (items) => {
   }
 };
 
+// Coupons are switched off for now. Set to true (and add codes in rkmartBE/config/store.js) to bring them back.
+export const COUPONS_ENABLED = false;
+
 const initialState = {
   items: getSavedCart(),
   coupon: null, // { code: 'RKMART50', discount: 50 }
@@ -84,6 +87,7 @@ const cartSlice = createSlice({
       }
     },
     applyCoupon: (state, action) => {
+      if (!COUPONS_ENABLED) throw new Error('Coupons are not available');
       const code = action.payload.trim().toUpperCase();
       if (code === 'RKMART50') {
         state.coupon = { code: 'RKMART50', discount: 50, message: '₹50 flat discount applied!' };
